@@ -1,0 +1,25 @@
+{
+  "name": "smart-tc-generator",
+  "version": "1.0.0",
+  "description": "Smart Transfer Certificate (TC) Generator — migrated from Python Flask to Node.js Express + EJS",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js",
+    "build": "node --check server.js && node --check lib/store.js && node --check lib/dateUtils.js && node --check lib/excelHandler.js && node --check lib/qrGenerator.js && node --check lib/pdfGenerator.js && node --check lib/gdriveHandler.js",
+    "lint": "node --check server.js && node --check lib/store.js && node --check lib/dateUtils.js && node --check lib/excelHandler.js && node --check lib/qrGenerator.js && node --check lib/pdfGenerator.js && node --check lib/gdriveHandler.js"
+  },
+  "dependencies": {
+    "archiver": "^8.0.0",
+    "bcryptjs": "^3.0.3",
+    "dotenv": "^18.0.10",
+    "ejs": "^7.0.2",
+    "express": "^5.3.0",
+    "express-session": "^1.19.0",
+    "multer": "^2.5.0",
+    "pdfkit": "^0.21.0",
+    "qrcode": "^1.5.4",
+    "xlsx": "^0.18.5"
+  }
+}

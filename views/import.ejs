@@ -1,0 +1,142 @@
+<%- include('partials/header', { title: 'Import Student Excel', pageTitle: 'Bulk Student Data Import' }) %>
+
+<div class="row g-4">
+  <!-- Left Side: Upload Form -->
+  <div class="col-12 col-lg-5">
+    <div class="card-custom">
+      <div class="card-header-custom">
+        <h5><i class="fas fa-file-excel text-success me-2"></i> Upload Excel (.xlsx) File</h5>
+        <a href="/download-sample-excel" class="btn btn-sm btn-outline-secondary">
+          <i class="fas fa-download me-1"></i> Sample Template
+        </a>
+      </div>
+      <div class="card-body-custom">
+        <form action="/import" method="POST" enctype="multipart/form-data">
+          <div class="mb-4">
+            <label class="form-label fw-bold text-dark">Select Excel File</label>
+            <input type="file" name="excel_file" class="form-control form-control-lg" accept=".xlsx, .xls" required>
+            <div class="form-text mt-2" style="font-size: 0.825rem;">
+              <i class="fas fa-info-circle text-primary me-1"></i>
+              Required columns: <code>Register Number</code>, <code>Admission Number</code>, <code>Student Name</code>, <code>Date of Birth</code>, <code>Department</code>, <code>Batch</code>.
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary-custom w-100 justify-content-center py-2.5">
+            <i class="fas fa-cloud-upload-alt me-2"></i> Upload &amp; Validate Data
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- AI Validation Info Card -->
+    <div class="card-custom">
+      <div class="card-header-custom bg-light">
+        <h5 class="fs-6"><i class="fas fa-robot text-primary me-2"></i> Automatic Smart Validations</h5>
+      </div>
+      <div class="card-body-custom small text-muted">
+        <ul class="mb-0 ps-3">
+          <li class="mb-2"><strong>Required Fields:</strong> Verifies presence of Register No, Admission No, Name, DOB, Dept, Batch.</li>
+          <li class="mb-2"><strong>Duplicate Detector:</strong> Flag duplicate register numbers in Excel or DB.</li>
+          <li class="mb-2"><strong>Date Converter:</strong> Validates date format &amp; converts DOB to full Words (e.g. <i>Fifteenth August Two Thousand Three</i>).</li>
+          <li class="mb-0"><strong>Default Field Population:</strong> Fills defaults for Conduct ("Good"), Medium ("English"), etc.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Side: Validation Results Preview -->
+  <div class="col-12 col-lg-7">
+    <% if (preview) { %>
+      <!-- Validation Summary Cards -->
+      <div class="row g-3 mb-4">
+        <div class="col-4">
+          <div class="p-3 bg-white rounded-3 border text-center">
+            <div class="fs-4 fw-bold text-dark"><%= stats.total %></div>
+            <div class="small text-muted fw-semibold">Total Rows</div>
+          </div>
+        </div>
+        <div class="col-4">
+          <div class="p-3 bg-emerald-light rounded-3 border border-success text-center" style="background:#ecfdf5;">
+            <div class="fs-4 fw-bold text-success"><%= stats.valid_count %></div>
+            <div class="small text-success fw-semibold">Valid Records</div>
+          </div>
+        </div>
+        <div class="col-4">
+          <div class="p-3 bg-danger-light rounded-3 border border-danger text-center" style="background:#fef2f2;">
+            <div class="fs-4 fw-bold text-danger"><%= stats.invalid_count %></div>
+            <div class="small text-danger fw-semibold">Error Rows</div>
+          </div>
+        </div>
+      </div>
+
+      <% if (stats.valid_count > 0) { %>
+        <form action="/confirm-import" method="POST" class="mb-3 text-end">
+          <button type="submit" class="btn btn-success py-2.5 px-4 fw-bold shadow-sm">
+            <i class="fas fa-check-double me-2"></i> Confirm &amp; Import <%= stats.valid_count %> Valid Students
+          </button>
+        </form>
+      <% } %>
+
+      <!-- Preview Table -->
+      <div class="card-custom">
+        <div class="card-header-custom">
+          <h5><i class="fas fa-list-check me-2 text-primary"></i> Data Validation Preview</h5>
+        </div>
+        <div class="card-body-custom p-0">
+          <div class="table-custom-wrapper" style="max-height: 480px; overflow-y: auto;">
+            <table class="table-custom">
+              <thead>
+                <tr>
+                  <th>Row</th>
+                  <th>Reg No</th>
+                  <th>Student Name</th>
+                  <th>Department</th>
+                  <th>DOB in Words</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                <% valid_records.forEach(function(rec) { %>
+                  <tr>
+                    <td><span class="badge bg-light text-dark">#<%= rec.excel_row %></span></td>
+                    <td><code><%= rec.register_no %></code></td>
+                    <td class="fw-bold"><%= rec.name %></td>
+                    <td><%= rec.department %></td>
+                    <td class="small text-muted"><i><%= rec.dob_words %></i></td>
+                    <td><span class="badge-custom badge-success"><i class="fas fa-check-circle"></i> Ready</span></td>
+                  </tr>
+                <% }) %>
+
+                <% invalid_records.forEach(function(rec) { %>
+                  <tr class="table-danger">
+                    <td><span class="badge bg-danger">#<%= rec.excel_row %></span></td>
+                    <td><code><%= rec.register_no || 'N/A' %></code></td>
+                    <td class="fw-bold"><%= rec.name || 'N/A' %></td>
+                    <td><%= rec.department || 'N/A' %></td>
+                    <td colspan="2">
+                      <div class="text-danger small fw-bold">
+                        <% rec.errors.forEach(function(err) { %>
+                          <div><i class="fas fa-times-circle me-1"></i> <%= err %></div>
+                        <% }) %>
+                      </div>
+                    </td>
+                  </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    <% } else { %>
+      <div class="card-custom text-center py-5">
+        <div class="card-body-custom">
+          <i class="fas fa-file-import text-muted opacity-50 display-1 mb-3"></i>
+          <h5 class="fw-bold text-dark">No File Uploaded Yet</h5>
+          <p class="text-muted small max-w-md mx-auto">Upload a student Excel file on the left to preview validation, detect duplicates, and auto-convert dates into official certificate words.</p>
+        </div>
+      </div>
+    <% } %>
+  </div>
+</div>
+
+<%- include('partials/footer') %>

@@ -1,0 +1,119 @@
+<%- include('partials/header', { title: 'College Settings', pageTitle: 'College & Certificate Configuration' }) %>
+
+<div class="row g-4">
+  <div class="col-12 col-lg-8 mx-auto">
+    <div class="card-custom">
+      <div class="card-header-custom">
+        <h5><i class="fas fa-university text-primary me-2"></i> College Profile &amp; Certificate Settings</h5>
+      </div>
+      <div class="card-body-custom">
+        <form action="/settings" method="POST" enctype="multipart/form-data">
+          <!-- College Information -->
+          <h6 class="fw-bold text-navy border-bottom pb-2 mb-3"><i class="fas fa-building me-2"></i> Institution Details</h6>
+
+          <div class="row g-3 mb-4">
+            <div class="col-md-8">
+              <label class="form-label fw-semibold small">College / Institution Name *</label>
+              <input type="text" name="college_name" class="form-control" value="<%= settings.college_name %>" required>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-semibold small">College Code</label>
+              <input type="text" name="college_code" class="form-control" value="<%= settings.college_code || '' %>">
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-semibold small">Affiliation &amp; Accreditation Line</label>
+              <input type="text" name="affiliation" class="form-control" value="<%= settings.affiliation || '' %>">
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-semibold small">Full Address</label>
+              <textarea name="address" class="form-control" rows="2"><%= settings.address || '' %></textarea>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">Phone Numbers</label>
+              <input type="text" name="phone" class="form-control" value="<%= settings.phone || '' %>">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">Email Address</label>
+              <input type="text" name="email" class="form-control" value="<%= settings.email || '' %>">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">Website URL</label>
+              <input type="text" name="website" class="form-control" value="<%= settings.website || '' %>">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">Principal Signature Name &amp; Designation</label>
+              <input type="text" name="principal_name" class="form-control" value="<%= settings.principal_name || '' %>">
+            </div>
+          </div>
+
+          <!-- TC Formatting Settings -->
+          <h6 class="fw-bold text-navy border-bottom pb-2 mb-3"><i class="fas fa-sliders-h me-2"></i> TC Number Formatting</h6>
+          <div class="row g-3 mb-4">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">TC Prefix Format</label>
+              <input type="text" name="tc_prefix" class="form-control" value="<%= settings.tc_prefix || 'TC/2026/' %>">
+              <small class="text-muted" style="font-size: 0.75rem;">e.g. <code>TC/2026/</code> generates <code>TC/2026/0001</code></small>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">College Logo Upload</label>
+              <input type="file" name="logo_file" class="form-control" accept="image/*">
+            </div>
+          </div>
+
+          <!-- Google Drive Integration -->
+          <h6 class="fw-bold text-navy border-bottom pb-2 mb-3 mt-4">
+            <i class="fab fa-google-drive text-success me-2"></i> Google Drive Cloud Storage &amp; Backup Settings
+          </h6>
+          <div class="row g-3 mb-4">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">Target Google Drive Folder ID</label>
+              <input type="text" name="gdrive_folder_id" class="form-control" value="<%= settings.gdrive_folder_id || '' %>" placeholder="e.g. 1a2b3c4d5e6f7g8h9i">
+              <small class="text-muted" style="font-size: 0.75rem;">From URL: <code>drive.google.com/drive/folders/<b>YOUR_FOLDER_ID</b></code></small>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">Google Drive OAuth / API Access Token</label>
+              <input type="password" name="gdrive_access_token" class="form-control" value="<%= settings.gdrive_access_token || '' %>" placeholder="Paste OAuth Access Token or Bearer Token">
+              <small class="text-muted" style="font-size: 0.75rem;">Required for direct REST API uploads to Google Drive</small>
+            </div>
+            <div class="col-12">
+              <div class="form-check form-switch mt-2">
+                <input class="form-check-input" type="checkbox" name="gdrive_enabled" id="gdriveSwitch" <%= settings.gdrive_enabled ? 'checked' : '' %>>
+                <label class="form-check-label fw-semibold" for="gdriveSwitch">Enable Automated Google Drive Backup &amp; Sync</label>
+              </div>
+            </div>
+          </div>
+
+          <div class="text-end">
+            <button type="submit" class="btn btn-primary-custom py-2.5 px-4">
+              <i class="fas fa-save me-2"></i> Save College &amp; Google Drive Settings
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Google Drive Direct Sync Card -->
+    <div class="card-custom">
+      <div class="card-header-custom">
+        <h5><i class="fab fa-google-drive text-success me-2"></i> Instant Google Drive Cloud Sync</h5>
+      </div>
+      <div class="card-body-custom">
+        <p class="text-muted small mb-3">Export student records, certificate history, and all generated TC PDFs directly to your configured Google Drive folder.</p>
+        <form action="/gdrive/sync" method="POST" class="d-flex align-items-center justify-content-between">
+          <% if (settings.gdrive_folder_id) { %>
+            <a href="https://drive.google.com/drive/folders/<%= settings.gdrive_folder_id %>" target="_blank" class="btn btn-outline-secondary btn-sm">
+              <i class="fas fa-external-link-alt me-1"></i> Open Google Drive Folder
+            </a>
+          <% } else { %>
+            <div></div>
+          <% } %>
+          <button type="submit" class="btn btn-success fw-bold py-2 px-4 shadow-sm">
+            <i class="fab fa-google-drive me-2"></i> Sync All Data to Google Drive Now
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<%- include('partials/footer') %>

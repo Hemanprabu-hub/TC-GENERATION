@@ -1,0 +1,267 @@
+<%- include('partials/header', { title: 'Student Directory', pageTitle: 'Student Records Directory' }) %>
+
+<!-- Header Bar & Filters -->
+<div class="card-custom mb-4">
+  <div class="card-body-custom">
+    <form action="/students" method="GET" class="row g-3 align-items-center">
+      <div class="col-12 col-md-4">
+        <div class="input-group">
+          <span class="input-group-text bg-white text-muted"><i class="fas fa-search"></i></span>
+          <input type="text" name="q" class="form-control" placeholder="Search Reg No, Adm No, Name..." value="<%= search_q %>">
+        </div>
+      </div>
+
+      <div class="col-12 col-md-3">
+        <select name="department" class="form-select" onchange="this.form.submit()">
+          <option value="">All Departments</option>
+          <% departments.forEach(function(dept) { %>
+            <option value="<%= dept %>" <%= selected_dept === dept ? 'selected' : '' %>><%= dept %></option>
+          <% }) %>
+        </select>
+      </div>
+
+      <div class="col-12 col-md-3">
+        <select name="batch" class="form-select" onchange="this.form.submit()">
+          <option value="">All Batches</option>
+          <% batches.forEach(function(b) { %>
+            <option value="<%= b %>" <%= selected_batch === b ? 'selected' : '' %>><%= b %></option>
+          <% }) %>
+        </select>
+      </div>
+
+      <div class="col-12 col-md-2 d-flex gap-2">
+        <button type="submit" class="btn btn-primary-custom w-100 justify-content-center">Filter</button>
+        <a href="/students" class="btn btn-outline-secondary" title="Reset Filters"><i class="fas fa-redo"></i></a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Bulk Action Toolbar & Add Student Button -->
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <form action="/bulk-generate-tc" method="POST" id="bulkForm" class="d-inline-flex gap-2">
+      <button type="submit" id="bulkGenerateBtn" class="btn btn-success fw-bold shadow-sm" disabled>
+        <i class="fas fa-file-archive me-1"></i> Bulk Generate TCs (<span id="selectedCount">0</span>) &amp; Download ZIP
+      </button>
+      <button type="submit" formaction="/students/bulk-delete" id="bulkDeleteBtn" class="btn btn-danger fw-bold shadow-sm" disabled onclick="return confirm('Are you sure you want to delete all selected student records? This action cannot be undone.');">
+        <i class="fas fa-trash-alt me-1"></i> Bulk Delete (<span id="selectedDeleteCount">0</span>)
+      </button>
+    </form>
+  </div>
+
+  <button type="button" class="btn btn-primary-custom" data-bs-toggle="modal" data-bs-target="#addStudentModal">
+    <i class="fas fa-user-plus me-1"></i> Add Student Manually
+  </button>
+</div>
+
+<!-- Students Directory Table -->
+<div class="card-custom mb-0">
+  <div class="card-body-custom p-0">
+    <div class="table-custom-wrapper">
+      <table class="table-custom">
+        <thead>
+          <tr>
+            <th width="40" class="text-center">
+              <input type="checkbox" id="selectAllStudents" class="form-check-input">
+            </th>
+            <th>Register No</th>
+            <th>Admission No</th>
+            <th>Student Name</th>
+            <th>Department</th>
+            <th>Batch</th>
+            <th>TC Status</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% if (students && students.length > 0) { %>
+            <% students.forEach(function(s) { %>
+              <tr>
+                <td class="text-center">
+                  <input type="checkbox" name="student_ids" value="<%= s.id %>" form="bulkForm" class="form-check-input student-checkbox">
+                </td>
+                <td><code class="fw-bold text-dark"><%= s.register_no %></code></td>
+                <td><small class="text-muted"><%= s.admission_no %></small></td>
+                <td class="fw-bold text-navy"><%= s.name %></td>
+                <td><span class="badge bg-light text-dark border"><%= s.department %></span></td>
+                <td><small class="text-muted"><%= s.batch %></small></td>
+                <td>
+                  <% if (s.tcs && s.tcs.length > 0) { %>
+                    <span class="badge-custom badge-success" title="Issued: <%= s.tcs[0].issue_date %>">
+                      <i class="fas fa-check-circle"></i> <%= s.tcs[0].tc_number %>
+                    </span>
+                  <% } else { %>
+                    <span class="badge-custom badge-warning">
+                      <i class="fas fa-clock"></i> Not Generated
+                    </span>
+                  <% } %>
+                </td>
+                <td class="text-end">
+                  <div class="btn-group btn-group-sm">
+                    <a href="/generate-tc?student_id=<%= s.id %>" class="btn btn-primary" title="Generate TC">
+                      <i class="fas fa-certificate"></i> TC
+                    </a>
+                    <button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#editModal<%= s.id %>" title="Edit Student">
+                      <i class="fas fa-edit"></i>
+                    </button>
+                    <form action="/students/delete/<%= s.id %>" method="POST" class="d-inline" onsubmit="return confirm('Are you sure you want to delete student <%= s.name %>?');">
+                      <button type="submit" class="btn btn-outline-danger" title="Delete Student">
+                        <i class="fas fa-trash"></i>
+                      </button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+
+              <!-- Edit Student Modal -->
+              <div class="modal fade" id="editModal<%= s.id %>" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog modal-lg">
+                  <div class="modal-content">
+                    <form action="/students/edit/<%= s.id %>" method="POST">
+                      <div class="modal-header">
+                        <h5 class="modal-title fw-bold"><i class="fas fa-edit text-primary me-2"></i> Edit Student: <%= s.name %></h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                      </div>
+                      <div class="modal-body text-start">
+                        <div class="row g-3">
+                          <div class="col-md-6">
+                            <label class="form-label fw-semibold small">Student Name</label>
+                            <input type="text" name="name" class="form-control" value="<%= s.name %>" required>
+                          </div>
+                          <div class="col-md-6">
+                            <label class="form-label fw-semibold small">Father / Mother / Guardian Name</label>
+                            <input type="text" name="father_mother_name" class="form-control" value="<%= s.father_mother_name || '' %>">
+                          </div>
+                          <div class="col-md-4">
+                            <label class="form-label fw-semibold small">Gender</label>
+                            <select name="gender" class="form-select">
+                              <option value="Male" <%= s.gender === 'Male' ? 'selected' : '' %>>Male</option>
+                              <option value="Female" <%= s.gender === 'Female' ? 'selected' : '' %>>Female</option>
+                              <option value="Other" <%= s.gender === 'Other' ? 'selected' : '' %>>Other</option>
+                            </select>
+                          </div>
+                          <div class="col-md-4">
+                            <label class="form-label fw-semibold small">Date of Birth (DD/MM/YYYY)</label>
+                            <input type="text" name="dob" class="form-control" value="<%= s.dob %>" required>
+                          </div>
+                          <div class="col-md-4">
+                            <label class="form-label fw-semibold small">Nationality</label>
+                            <input type="text" name="nationality" class="form-control" value="<%= s.nationality || 'Indian' %>">
+                          </div>
+                          <div class="col-md-6">
+                            <label class="form-label fw-semibold small">Religion &amp; Community</label>
+                            <input type="text" name="religion_community" class="form-control" value="<%= s.religion_community || '' %>">
+                          </div>
+                          <div class="col-md-6">
+                            <label class="form-label fw-semibold small">Department</label>
+                            <input type="text" name="department" class="form-control" value="<%= s.department %>" required>
+                          </div>
+                          <div class="col-md-6">
+                            <label class="form-label fw-semibold small">Batch</label>
+                            <input type="text" name="batch" class="form-control" value="<%= s.batch %>" required>
+                          </div>
+                          <div class="col-md-6">
+                            <label class="form-label fw-semibold small">Conduct &amp; Character</label>
+                            <input type="text" name="conduct" class="form-control" value="<%= s.conduct || 'Good' %>">
+                          </div>
+                          <div class="col-md-6">
+                            <label class="form-label fw-semibold small">UMIS No</label>
+                            <input type="text" name="umis_no" class="form-control" value="<%= s.umis_no || '' %>">
+                          </div>
+                          <div class="col-12">
+                            <label class="form-label fw-semibold small">Identification Marks</label>
+                            <textarea name="identification_marks" class="form-control" rows="2"><%= s.identification_marks || '' %></textarea>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="modal-footer">
+                        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-primary-custom">Save Changes</button>
+                      </div>
+                    </form>
+                  </div>
+                </div>
+              </div>
+            <% }) %>
+          <% } else { %>
+            <tr>
+              <td colspan="8" class="text-center text-muted py-5">
+                <i class="fas fa-users-slash fs-2 d-block mb-2 text-secondary opacity-50"></i>
+                No student records found matching your filters.
+              </td>
+            </tr>
+          <% } %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Add Student Modal -->
+<div class="modal fade" id="addStudentModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <form action="/students/add" method="POST">
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold"><i class="fas fa-user-plus text-primary me-2"></i> Add Single Student Record</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">Register Number *</label>
+              <input type="text" name="register_no" class="form-control" placeholder="e.g. 312421104001" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">Admission Number *</label>
+              <input type="text" name="admission_no" class="form-control" placeholder="e.g. ADM-2021-001" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">Student Name *</label>
+              <input type="text" name="name" class="form-control" placeholder="e.g. ARUN KUMAR R" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">Father / Mother / Guardian</label>
+              <input type="text" name="father_mother_name" class="form-control" placeholder="e.g. RAMESH KUMAR S">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-semibold small">Gender</label>
+              <select name="gender" class="form-select">
+                <option value="Male">Male</option>
+                <option value="Female">Female</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-semibold small">Date of Birth *</label>
+              <input type="text" name="dob" class="form-control" placeholder="15/08/2003" required>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-semibold small">Nationality</label>
+              <input type="text" name="nationality" class="form-control" value="Indian">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">Department *</label>
+              <input type="text" name="department" class="form-control" placeholder="Computer Science & Engineering" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">Batch *</label>
+              <input type="text" name="batch" class="form-control" placeholder="2021-2025" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">UMIS No</label>
+              <input type="text" name="umis_no" class="form-control" placeholder="e.g. UMIS-2021-001">
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary-custom">Add Student</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<%- include('partials/footer') %>

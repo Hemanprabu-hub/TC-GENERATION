@@ -1,0 +1,233 @@
+<%- include('partials/header', { title: 'Dashboard Overview', pageTitle: 'College Admin Dashboard' }) %>
+
+<!-- Stat Cards Row -->
+<div class="row g-3 mb-4">
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="stat-card blue">
+      <div>
+        <div class="stat-value"><%= total_students %></div>
+        <div class="stat-label">Total Students</div>
+      </div>
+      <div class="stat-icon">
+        <i class="fas fa-users-graduate"></i>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="stat-card emerald">
+      <div>
+        <div class="stat-value"><%= total_tcs %></div>
+        <div class="stat-label">Total Generated TCs</div>
+      </div>
+      <div class="stat-icon">
+        <i class="fas fa-file-certificate"></i>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="stat-card amber">
+      <div>
+        <div class="stat-value"><%= today_tcs %></div>
+        <div class="stat-label">Today's Certificates</div>
+      </div>
+      <div class="stat-icon">
+        <i class="fas fa-calendar-check"></i>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="stat-card purple">
+      <div>
+        <div class="stat-value"><%= dept_labels.length %></div>
+        <div class="stat-label">Departments</div>
+      </div>
+      <div class="stat-icon">
+        <i class="fas fa-university"></i>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Main Row: Chart & Quick Actions -->
+<div class="row g-4 mb-4">
+  <!-- Chart -->
+  <div class="col-12 col-lg-8">
+    <div class="card-custom h-100 mb-0">
+      <div class="card-header-custom">
+        <h5><i class="fas fa-chart-bar text-primary"></i> Department-wise Student Statistics</h5>
+        <span class="badge-custom badge-info">Live Analytics</span>
+      </div>
+      <div class="card-body-custom">
+        <canvas id="deptChart" height="230"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quick Actions -->
+  <div class="col-12 col-lg-4">
+    <div class="card-custom h-100 mb-0">
+      <div class="card-header-custom">
+        <h5><i class="fas fa-bolt text-warning"></i> Quick Operations</h5>
+      </div>
+      <div class="card-body-custom d-flex flex-column gap-3">
+        <a href="/import" class="btn btn-outline-custom w-100 justify-content-start py-2.5">
+          <i class="fas fa-file-excel fs-5 text-success me-2"></i>
+          <div class="text-start">
+            <div class="fw-bold">Import Student Excel</div>
+            <small class="text-muted">Upload .xlsx &amp; auto-validate records</small>
+          </div>
+        </a>
+
+        <a href="/generate-tc" class="btn btn-outline-custom w-100 justify-content-start py-2.5">
+          <i class="fas fa-certificate fs-5 text-primary me-2"></i>
+          <div class="text-start">
+            <div class="fw-bold">Generate Transfer Certificate</div>
+            <small class="text-muted">Issue TC with dynamic QR code</small>
+          </div>
+        </a>
+
+        <a href="/students" class="btn btn-outline-custom w-100 justify-content-start py-2.5">
+          <i class="fas fa-search fs-5 text-info me-2"></i>
+          <div class="text-start">
+            <div class="fw-bold">Search Student Directory</div>
+            <small class="text-muted">Search by Reg No, Name, or Batch</small>
+          </div>
+        </a>
+
+        <a href="/download-sample-excel" class="btn btn-outline-custom w-100 justify-content-start py-2.5">
+          <i class="fas fa-download fs-5 text-secondary me-2"></i>
+          <div class="text-start">
+            <div class="fw-bold">Download Excel Template</div>
+            <small class="text-muted">Pre-formatted sample template</small>
+          </div>
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Bottom Row: Recent TCs & Activity Log -->
+<div class="row g-4">
+  <!-- Recent TCs -->
+  <div class="col-12 col-lg-7">
+    <div class="card-custom mb-0">
+      <div class="card-header-custom">
+        <h5><i class="fas fa-file-contract text-success"></i> Recently Issued Certificates</h5>
+        <a href="/history" class="btn btn-sm btn-link text-decoration-none fw-bold">View History &rarr;</a>
+      </div>
+      <div class="card-body-custom p-0">
+        <div class="table-custom-wrapper">
+          <table class="table-custom">
+            <thead>
+              <tr>
+                <th>TC Number</th>
+                <th>Student Name</th>
+                <th>Register No</th>
+                <th>Issue Date</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% if (recent_tcs && recent_tcs.length > 0) { %>
+                <% recent_tcs.forEach(function(tc) { %>
+                  <tr>
+                    <td class="fw-bold text-primary"><%= tc.tc_number %></td>
+                    <td><%= tc.student.name %></td>
+                    <td><code><%= tc.student.register_no %></code></td>
+                    <td><%= tc.issue_date %></td>
+                    <td>
+                      <a href="/tc/preview-page/<%= tc.id %>" class="btn btn-sm btn-outline-primary py-0 px-2" title="Preview Certificate">
+                        <i class="fas fa-eye"></i> View
+                      </a>
+                    </td>
+                  </tr>
+                <% }) %>
+              <% } else { %>
+                <tr>
+                  <td colspan="5" class="text-center text-muted py-4">
+                    <i class="fas fa-folder-open fs-3 d-block mb-2"></i>
+                    No certificates issued yet.
+                  </td>
+                </tr>
+              <% } %>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Activity Logs -->
+  <div class="col-12 col-lg-5">
+    <div class="card-custom mb-0">
+      <div class="card-header-custom">
+        <h5><i class="fas fa-stream text-info"></i> Recent System Activity</h5>
+      </div>
+      <div class="card-body-custom">
+        <ul class="list-unstyled mb-0">
+          <% if (activities && activities.length > 0) { %>
+            <% activities.forEach(function(act) { %>
+              <li class="d-flex align-items-start gap-3 mb-3 pb-2 border-bottom">
+                <div class="avatar bg-light text-primary rounded-circle p-2 fs-6">
+                  <i class="fas fa-history"></i>
+                </div>
+                <div class="flex-grow-1">
+                  <div class="d-flex justify-content-between align-items-center">
+                    <strong class="text-dark fs-7"><%= act.action %></strong>
+                    <small class="text-muted" style="font-size: 0.725rem;"><%= formatTimestamp(act.timestamp) %></small>
+                  </div>
+                  <div class="text-muted small"><%= act.details %></div>
+                </div>
+              </li>
+            <% }) %>
+          <% } else { %>
+            <li class="text-muted text-center py-3">No activity logged yet.</li>
+          <% } %>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Chart.js CDN -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+  document.addEventListener("DOMContentLoaded", function() {
+    const ctx = document.getElementById('deptChart').getContext('2d');
+    const labels = <%- JSON.stringify(dept_labels) %>;
+    const data = <%- JSON.stringify(dept_counts) %>;
+
+    new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: labels,
+        datasets: [{
+          label: 'Enrolled Students',
+          data: data,
+          backgroundColor: 'rgba(37, 99, 235, 0.85)',
+          borderColor: '#1d4ed8',
+          borderWidth: 1.5,
+          borderRadius: 6
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false }
+        },
+        scales: {
+          y: {
+            beginAtZero: true,
+            ticks: { stepSize: 1 }
+          }
+        }
+      }
+    });
+  });
+</script>
+
+<%- include('partials/footer') %>

@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= typeof title !== 'undefined' ? title : 'Smart TC Generator' %> | Educational Institution</title>
+
+  <!-- Bootstrap 5 CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <!-- FontAwesome 6 -->
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" rel="stylesheet">
+  <!-- Custom CSS -->
+  <link href="/static/css/style.css" rel="stylesheet">
+</head>
+<body>
+
+  <!-- Sidebar -->
+  <aside id="sidebar">
+    <div class="sidebar-brand">
+      <img src="<%= logoUrl %>" alt="Logo">
+      <div class="sidebar-brand-text">
+        Smart TC Generator
+        <small>College Management System</small>
+      </div>
+    </div>
+
+    <ul class="sidebar-nav">
+      <li class="nav-label">Main Navigation</li>
+      <li class="nav-item">
+        <a href="/dashboard" class="nav-link <%= currentPath === '/dashboard' ? 'active' : '' %>">
+          <i class="fas fa-chart-pie"></i>
+          <span>Dashboard</span>
+        </a>
+      </li>
+
+      <li class="nav-label">Student Management</li>
+      <li class="nav-item">
+        <a href="/import" class="nav-link <%= currentPath === '/import' ? 'active' : '' %>">
+          <i class="fas fa-file-excel"></i>
+          <span>Import Student Excel</span>
+        </a>
+      </li>
+      <li class="nav-item">
+        <a href="/students" class="nav-link <%= currentPath === '/students' ? 'active' : '' %>">
+          <i class="fas fa-user-graduate"></i>
+          <span>Student Directory</span>
+        </a>
+      </li>
+
+      <li class="nav-label">TC Generation</li>
+      <li class="nav-item">
+        <a href="/generate-tc" class="nav-link <%= currentPath === '/generate-tc' ? 'active' : '' %>">
+          <i class="fas fa-certificate"></i>
+          <span>Generate Single TC</span>
+        </a>
+      </li>
+      <li class="nav-item">
+        <a href="/history" class="nav-link <%= currentPath === '/history' ? 'active' : '' %>">
+          <i class="fas fa-history"></i>
+          <span>Certificate History</span>
+        </a>
+      </li>
+
+      <li class="nav-label">System Settings</li>
+      <li class="nav-item">
+        <a href="/settings" class="nav-link <%= currentPath === '/settings' ? 'active' : '' %>">
+          <i class="fas fa-university"></i>
+          <span>College Settings</span>
+        </a>
+      </li>
+      <li class="nav-item mt-4">
+        <a href="/logout" class="nav-link text-danger">
+          <i class="fas fa-sign-out-alt"></i>
+          <span>Logout System</span>
+        </a>
+      </li>
+    </ul>
+  </aside>
+
+  <!-- Main Content Wrapper -->
+  <div id="main-content">
+    <!-- Top Navbar -->
+    <header class="top-navbar">
+      <div class="d-flex align-items-center gap-3">
+        <button id="sidebarToggle" class="btn btn-sm btn-light d-lg-none">
+          <i class="fas fa-bars"></i>
+        </button>
+        <img src="<%= logoUrl %>" alt="Logo" style="height: 40px;">
+        <h4 class="page-title"><%= typeof pageTitle !== 'undefined' ? pageTitle : 'Dashboard Overview' %></h4>
+      </div>
+
+      <div class="d-flex align-items-center gap-3">
+        <div class="user-profile-badge">
+          <div class="avatar">
+            <%= (session.admin_name || 'A')[0] %>
+          </div>
+          <div>
+            <div class="fw-bold fs-7"><%= session.admin_name || 'Administrator' %></div>
+            <small class="text-muted" style="font-size: 0.75rem;">Authorized Staff</small>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Page Body Container -->
+    <main class="page-container">
+      <!-- Flash Messages -->
+      <% if (messages && messages.length > 0) { %>
+        <% messages.forEach(function(msg) { %>
+          <div class="alert alert-<%= msg.category %> alert-dismissible fade show d-flex align-items-center gap-2 shadow-sm border-0 mb-4" role="alert">
+            <% if (msg.category === 'success') { %>
+              <i class="fas fa-check-circle fs-5"></i>
+            <% } else if (msg.category === 'danger') { %>
+              <i class="fas fa-exclamation-triangle fs-5"></i>
+            <% } else { %>
+              <i class="fas fa-info-circle fs-5"></i>
+            <% } %>
+            <div><%= msg.message %></div>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+          </div>
+        <% }) %>
+      <% } %>

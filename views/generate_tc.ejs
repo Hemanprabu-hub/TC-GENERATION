@@ -1,0 +1,207 @@
+<%- include('partials/header', { title: 'Generate Single TC', pageTitle: 'Transfer Certificate Generation' }) %>
+
+<div class="row g-4">
+  <!-- Left Side: Selection & AI Validation -->
+  <div class="col-12 col-lg-4">
+    <!-- Student Select Card -->
+    <div class="card-custom">
+      <div class="card-header-custom">
+        <h5><i class="fas fa-user-check text-primary me-2"></i> Select Student</h5>
+      </div>
+      <div class="card-body-custom">
+        <form method="GET" action="/generate-tc">
+          <label class="form-label fw-bold text-dark">Choose Student</label>
+          <select name="student_id" id="student_id_select" class="form-select form-select-lg mb-3" onchange="this.form.submit()">
+            <option value="">-- Select Student from DB --</option>
+            <% students.forEach(function(s) { %>
+              <option value="<%= s.id %>" <%= (student && student.id === s.id) ? 'selected' : '' %>>
+                <%= s.register_no %> - <%= s.name %> (<%= s.department %>)
+              </option>
+            <% }) %>
+          </select>
+        </form>
+
+        <% if (student) { %>
+          <div class="p-3 bg-light rounded border mt-3">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="badge bg-primary fs-7"><%= student.register_no %></span>
+              <span class="badge bg-secondary fs-7"><%= student.batch %></span>
+            </div>
+            <h6 class="fw-bold mb-1 text-navy"><%= student.name %></h6>
+            <div class="small text-muted mb-1"><i class="fas fa-graduation-cap me-1"></i> <%= student.department %></div>
+            <div class="small text-muted"><i class="fas fa-id-card me-1"></i> Adm: <%= student.admission_no %></div>
+          </div>
+        <% } %>
+      </div>
+    </div>
+
+    <!-- AI Smart Validation Box -->
+    <div id="aiValidationBox" class="card-custom" style="<%= !student ? 'display:none;' : '' %>">
+      <div class="card-header-custom">
+        <h5><i class="fas fa-brain text-info me-2"></i> AI Pre-Generation Audit</h5>
+        <span id="aiStatusBadge" class="badge-custom badge-success"><i class="fas fa-check-circle"></i> Passed</span>
+      </div>
+      <div class="card-body-custom">
+        <ul id="aiErrorsList" class="list-unstyled mb-2 small"></ul>
+        <ul id="aiWarningsList" class="list-unstyled mb-0 small"></ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Side: TC Generation Form -->
+  <div class="col-12 col-lg-8">
+    <% if (student) { %>
+      <div class="card-custom">
+        <div class="card-header-custom">
+          <h5><i class="fas fa-certificate text-success me-2"></i> Official TC Information Form</h5>
+          <span class="badge-custom badge-info"><i class="fas fa-qrcode me-1"></i> Auto QR Enabled</span>
+        </div>
+        <div class="card-body-custom">
+          <form action="/generate-tc" method="POST">
+            <input type="hidden" name="student_id" value="<%= student.id %>">
+
+            <!-- TC & Issue Date Bar -->
+            <div class="row g-3 mb-4 p-3 bg-light rounded-3 border">
+              <div class="col-md-6">
+                <label class="form-label fw-bold text-navy">Auto Generated TC Number *</label>
+                <div class="input-group">
+                  <span class="input-group-text bg-white text-primary"><i class="fas fa-hashtag"></i></span>
+                  <input type="text" name="tc_number" class="form-control fw-bold text-primary" value="<%= suggested_tc_no %>" required>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-bold text-navy">Certificate Issue Date *</label>
+                <div class="input-group">
+                  <span class="input-group-text bg-white text-primary"><i class="fas fa-calendar-alt"></i></span>
+                  <input type="text" name="issue_date" class="form-control fw-bold" value="<%= today_str %>" required>
+                </div>
+              </div>
+            </div>
+
+            <!-- Student 1-16 Fields -->
+            <h6 class="fw-bold text-navy border-bottom pb-2 mb-3"><i class="fas fa-list-ol me-2"></i> Student Details (Fields 1 – 16)</h6>
+
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label fw-semibold small">1. Name of the Student</label>
+                <input type="text" name="name" class="form-control" value="<%= student.name %>" required>
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label fw-semibold small">2. Father / Mother / Guardian</label>
+                <input type="text" name="father_mother_name" class="form-control" value="<%= student.father_mother_name || '' %>">
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label fw-semibold small">3. Nationality &amp; Religion/Community</label>
+                <div class="row g-2">
+                  <div class="col-6">
+                    <input type="text" name="nationality" class="form-control" value="<%= student.nationality || 'Indian' %>">
+                  </div>
+                  <div class="col-6">
+                    <input type="text" name="religion_community" class="form-control" value="<%= student.religion_community || '' %>">
+                  </div>
+                </div>
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label fw-semibold small">4. Sex / Gender</label>
+                <select name="gender" class="form-select">
+                  <option value="Male" <%= student.gender === 'Male' ? 'selected' : '' %>>Male</option>
+                  <option value="Female" <%= student.gender === 'Female' ? 'selected' : '' %>>Female</option>
+                  <option value="Other" <%= student.gender === 'Other' ? 'selected' : '' %>>Other</option>
+                </select>
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label fw-semibold small">5. Date of Birth (Figures)</label>
+                <input type="text" name="dob" class="form-control" value="<%= student.dob %>" required>
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label fw-semibold small">5b. Date of Birth (In Words)</label>
+                <input type="text" name="dob_words" class="form-control bg-light" value="<%= student.dob_words || '' %>" readonly>
+              </div>
+
+              <div class="col-12">
+                <label class="form-label fw-semibold small">6. Personal Marks of Identification</label>
+                <textarea name="identification_marks" class="form-control" rows="2"><%= student.identification_marks || '' %></textarea>
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label fw-semibold small">7. Date of Admission &amp; Course</label>
+                <input type="text" name="admission_class" class="form-control" value="<%= student.admission_class || student.department %>">
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label fw-semibold small">8. Course Left (Dept &amp; Batch)</label>
+                <input type="text" class="form-control bg-light" value="<%= student.department %> (<%= student.batch %>)" readonly>
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label fw-semibold small">9. Medium of Instruction</label>
+                <input type="text" name="medium_of_instruction" class="form-control" value="<%= student.medium_of_instruction || 'English' %>">
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label fw-semibold small">10. Qualified for Promotion</label>
+                <input type="text" name="qualified_for_promotion" class="form-control" value="<%= student.qualified_for_promotion || 'Yes, Qualified for Promotion' %>">
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label fw-semibold small">11. Fees Paid Status</label>
+                <input type="text" name="fees_paid" class="form-control" value="<%= student.fees_paid || 'Yes, All Dues Cleared' %>">
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label fw-semibold small">12. Fee Concession Received</label>
+                <input type="text" name="fee_concession" class="form-control" value="<%= student.fee_concession || 'No' %>">
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label fw-semibold small">13. Date of Application for TC</label>
+                <input type="text" name="tc_application_date" class="form-control" value="<%= student.tc_application_date || today_str %>">
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label fw-semibold small">15. Conduct &amp; Character</label>
+                <input type="text" name="conduct" class="form-control" value="<%= student.conduct || 'Good' %>">
+              </div>
+
+              <div class="col-12">
+                <label class="form-label fw-semibold small">16. Reason for leaving the institution</label>
+                <input type="text" name="reason_for_leaving" class="form-control" value="<%= student.reason_for_leaving || 'Course Completed' %>">
+              </div>
+
+              <div class="col-12">
+                <label class="form-label fw-semibold small">17. UMIS No</label>
+                <input type="text" name="umis_no" class="form-control" value="<%= student.umis_no || '' %>">
+              </div>
+            </div>
+
+            <hr class="my-4">
+
+            <div class="d-flex justify-content-between align-items-center">
+              <a href="/students" class="btn btn-outline-secondary">
+                <i class="fas fa-arrow-left me-1"></i> Back to List
+              </a>
+              <button type="submit" class="btn btn-primary-custom py-2.5 px-4 fs-6">
+                <i class="fas fa-file-pdf me-2"></i> Generate &amp; Download Official PDF TC
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    <% } else { %>
+      <div class="card-custom text-center py-5">
+        <div class="card-body-custom">
+          <i class="fas fa-graduation-cap text-primary opacity-50 display-1 mb-3"></i>
+          <h4 class="fw-bold text-dark">Select a Student to Generate Transfer Certificate</h4>
+          <p class="text-muted max-w-md mx-auto small">Choose a student from the dropdown menu on the left side to automatically populate all official TC fields, run AI validations, and build high-precision PDF certificates.</p>
+        </div>
+      </div>
+    <% } %>
+  </div>
+</div>
+
+<%- include('partials/footer') %>

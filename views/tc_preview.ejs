@@ -1,0 +1,177 @@
+<%- include('partials/header', { title: 'TC Preview - ' + tc.tc_number, pageTitle: 'Transfer Certificate Preview' }) %>
+
+<div class="d-flex justify-content-end align-items-center mb-4">
+  <div class="d-flex gap-2">
+    <button onclick="window.print()" class="btn btn-outline-custom">
+      <i class="fas fa-print me-1"></i> Print Certificate
+    </button>
+  </div>
+</div>
+
+<!-- Authentic TC Visual Paper Card -->
+<div class="tc-paper mb-5">
+  <!-- Header Section -->
+  <div class="d-flex align-items-center justify-content-between mb-3">
+    <div class="text-start" style="flex: 0 0 55%;">
+      <img src="<%= logoUrl %>" alt="College Logo" style="max-width: 100%; height: auto; max-height: 130px; object-fit: contain;">
+    </div>
+    <div class="text-start" style="flex: 0 0 42%; font-size: 0.85rem; color: var(--dark-slate); font-weight: 600; line-height: 1.5;">
+      <div>NH 209, Sathy Road, Kurumbapalayam,</div>
+      <div>Coimbatore – 641 107.</div>
+      <div>Phone&nbsp;&nbsp;&nbsp;&nbsp;: 73737-00933, 73733-81000</div>
+      <div>Website&nbsp;&nbsp;: www.adithyatech.edu.in</div>
+      <div>Email&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;: info@adithyatech.edu.in</div>
+    </div>
+  </div>
+  <hr style="border-top: 2px solid var(--primary-navy); opacity: 1;" class="mb-3">
+
+  <!-- Title Banner -->
+  <div class="tc-title-banner">
+    TRANSFER CERTIFICATE
+  </div>
+
+  <!-- Meta Info Row -->
+  <div class="tc-meta-row">
+    <div>TC No.: <span class="text-primary fw-bold"><%= tc.tc_number %></span></div>
+    <div>Register No.: <span class="text-primary fw-bold"><%= student.register_no %></span></div>
+    <div>Admission No.: <span class="text-primary fw-bold"><%= student.admission_no %></span></div>
+  </div>
+
+  <!-- 1-16 Fields Table -->
+  <%
+    const relParts = (student.religion_community || '').split('/');
+    const religion = relParts[0] ? relParts[0].trim() : 'N/A';
+    const community = relParts.length > 1 ? relParts[1].trim() : 'N/A';
+  %>
+  <table class="tc-fields-table">
+    <tbody>
+      <tr>
+        <td class="field-num">1.</td>
+        <td class="field-title">Name of the Student</td>
+        <td class="field-val fw-bold text-uppercase"><%= student.name %></td>
+      </tr>
+      <tr>
+        <td class="field-num">2.</td>
+        <td class="field-title">Gender</td>
+        <td class="field-val"><%= student.gender %></td>
+      </tr>
+      <tr>
+        <td class="field-num">3.</td>
+        <td class="field-title">Name of the Parent / Guardian</td>
+        <td class="field-val"><%= student.father_mother_name || 'N/A' %></td>
+      </tr>
+      <tr>
+        <td class="field-num">4.</td>
+        <td class="field-title">Nationality &amp; Religion</td>
+        <td class="field-val"><%= student.nationality || 'Indian' %> &amp; <%= religion %></td>
+      </tr>
+      <tr>
+        <td class="field-num">5.</td>
+        <td class="field-title">Community &amp; Caste</td>
+        <td class="field-val"><%= community %></td>
+      </tr>
+      <tr>
+        <td class="field-num">6.</td>
+        <td class="field-title">Date of Birth</td>
+        <td class="field-val fw-bold"><%= student.dob %></td>
+      </tr>
+      <tr>
+        <td class="field-num">7.</td>
+        <td class="field-title">Date of Birth in words</td>
+        <td class="field-val text-muted"><i><%= student.dob_words %></i></td>
+      </tr>
+      <tr>
+        <td class="field-num">8.</td>
+        <td class="field-title">Date of Admission</td>
+        <td class="field-val"><%= student.admission_date || 'N/A' %></td>
+      </tr>
+      <tr>
+        <td class="field-num">9.</td>
+        <td class="field-title">Class in which the student was admitted (in words)</td>
+        <td class="field-val"><%= student.admission_class || student.department %></td>
+      </tr>
+      <tr>
+        <td class="field-num">10.</td>
+        <td class="field-title">Date on which the student actually left the College</td>
+        <td class="field-val fw-bold"><%= tc.issue_date %></td>
+      </tr>
+      <tr>
+        <td class="field-num">11.</td>
+        <td class="field-title">Class in which the student was studying at the time of leaving (in words)</td>
+        <td class="field-val fw-bold"><%= student.department %> (<%= student.batch %>)</td>
+      </tr>
+      <tr>
+        <td class="field-num">12.</td>
+        <td class="field-title">Whether qualified for promotion to higher class</td>
+        <td class="field-val"><%= student.qualified_for_promotion || 'Yes, Qualified for Promotion' %></td>
+      </tr>
+      <tr>
+        <td class="field-num">13.</td>
+        <td class="field-title">Medium of Instruction</td>
+        <td class="field-val"><%= student.medium_of_instruction || 'English' %></td>
+      </tr>
+      <tr>
+        <td class="field-num">14.</td>
+        <td class="field-title">Reason for Leaving</td>
+        <td class="field-val"><%= student.reason_for_leaving || 'Course Completed' %></td>
+      </tr>
+      <tr>
+        <td class="field-num">15.</td>
+        <td class="field-title">Date on which application for transfer certificate was made</td>
+        <td class="field-val"><%= student.tc_application_date || tc.issue_date %></td>
+      </tr>
+      <tr>
+        <td class="field-num">16.</td>
+        <td class="field-title">Conduct &amp; Character</td>
+        <td class="field-val fw-bold text-success"><%= student.conduct || 'Good' %></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- Footer Section -->
+  <div class="tc-footer-row">
+    <div>
+      <div class="fw-bold">Date: <%= tc.issue_date %></div>
+    </div>
+
+    <div class="text-center">
+      <% if (settings.seal_filename) { %>
+        <img src="/static/uploads/<%= settings.seal_filename %>" alt="College Seal" style="height: 80px; width: 80px; object-fit: contain;">
+      <% } else { %>
+        <div style="height: 80px; width: 80px; display: flex; align-items: flex-end; justify-content: center; margin: 0 auto;">
+          <div class="fw-bold text-uppercase" style="letter-spacing: 0.05em;">SEAL</div>
+        </div>
+      <% } %>
+    </div>
+
+    <div class="text-center" style="min-width: 200px;">
+      <div style="height: 40px;"></div>
+      <div class="fw-bold text-uppercase" style="letter-spacing: 0.05em;">PRINCIPAL</div>
+    </div>
+  </div>
+</div>
+
+<!-- Page 2: Custom Table Page -->
+<div class="tc-paper mb-5 d-flex align-items-center justify-content-center" style="min-height: 297mm;">
+  <table class="table-custom text-start align-middle" style="width: 50%; max-width: 360px; border: 2px solid var(--primary-navy);">
+    <tbody>
+      <tr>
+        <td style="height: 45px; border: 1.5px solid var(--primary-navy); vertical-align: middle; padding: 0.6rem 1.25rem;">
+          <div class="d-flex justify-content-between align-items-center">
+            <span class="fw-bold text-navy small text-uppercase" style="letter-spacing: 0.05em;">UMIS No:</span>
+            <span class="fw-bold text-primary"><%= student.umis_no || 'N/A' %></span>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td style="height: 45px; border: 1.5px solid var(--primary-navy); vertical-align: middle; padding: 0.6rem 1.25rem;">
+          <div class="d-flex justify-content-between align-items-center">
+            <span class="fw-bold text-navy small text-uppercase" style="letter-spacing: 0.05em;">Verified By:</span>
+          </div>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<%- include('partials/footer') %>

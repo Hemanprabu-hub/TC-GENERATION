@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Certificate Verification Portal | <%= settings.college_name %></title>
+
+  <!-- Bootstrap 5 CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <!-- FontAwesome 6 -->
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" rel="stylesheet">
+  <!-- Custom CSS -->
+  <link href="/static/css/style.css" rel="stylesheet">
+
+  <style>
+    body {
+      background: #f1f5f9;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    .verify-container {
+      max-width: 680px;
+      margin: 3rem auto;
+      padding: 0 1rem;
+      flex: 1;
+    }
+    .verify-card {
+      background: #ffffff;
+      border-radius: 16px;
+      box-shadow: 0 20px 40px rgba(15, 23, 42, 0.12);
+      border: 1px solid #e2e8f0;
+      overflow: hidden;
+    }
+    .verify-status-banner {
+      padding: 1.5rem;
+      text-align: center;
+      color: #ffffff;
+    }
+    .verify-status-banner.success {
+      background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+    }
+    .verify-status-banner.failed {
+      background: linear-gradient(135deg, #dc2626 0%, #ef4444 100%);
+    }
+    .verify-badge-icon {
+      width: 70px;
+      height: 70px;
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 0.75rem auto;
+      font-size: 2.2rem;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="verify-container">
+    <div class="verify-card">
+      <% if (verified) { %>
+        <div class="verify-status-banner success">
+          <div class="verify-badge-icon">
+            <i class="fas fa-check-circle"></i>
+          </div>
+          <h3 class="fw-bold mb-1">OFFICIALLY VERIFIED</h3>
+          <p class="mb-0 small opacity-90">Authentic Transfer Certificate Issued by <%= settings.college_name %></p>
+        </div>
+
+        <div class="p-4">
+          <div class="text-center pb-3 mb-4 border-bottom">
+            <img src="/static/images/default_logo.png" alt="Logo" style="height: 55px;" class="mb-2">
+            <h5 class="fw-bold text-navy mb-1"><%= settings.college_name %></h5>
+            <div class="small text-muted"><%= settings.address %></div>
+          </div>
+
+          <h6 class="fw-bold text-dark mb-3"><i class="fas fa-id-card text-primary me-2"></i> Certificate Details</h6>
+
+          <div class="row g-3 small">
+            <div class="col-6">
+              <div class="p-2.5 bg-light rounded border">
+                <span class="text-muted d-block" style="font-size: 0.75rem;">Certificate Number</span>
+                <span class="fw-bold text-primary fs-6"><%= tc.tc_number %></span>
+              </div>
+            </div>
+
+            <div class="col-6">
+              <div class="p-2.5 bg-light rounded border">
+                <span class="text-muted d-block" style="font-size: 0.75rem;">Issue Date</span>
+                <span class="fw-bold text-dark fs-6"><%= tc.issue_date %></span>
+              </div>
+            </div>
+
+            <div class="col-12 col-md-6">
+              <div class="p-2.5 bg-light rounded border">
+                <span class="text-muted d-block" style="font-size: 0.75rem;">Student Name</span>
+                <span class="fw-bold text-dark fs-6 text-uppercase"><%= student.name %></span>
+              </div>
+            </div>
+
+            <div class="col-12 col-md-6">
+              <div class="p-2.5 bg-light rounded border">
+                <span class="text-muted d-block" style="font-size: 0.75rem;">Register Number</span>
+                <span class="fw-bold text-dark fs-6"><code><%= student.register_no %></code></span>
+              </div>
+            </div>
+
+            <div class="col-12 col-md-6">
+              <div class="p-2.5 bg-light rounded border">
+                <span class="text-muted d-block" style="font-size: 0.75rem;">Department / Course</span>
+                <span class="fw-bold text-dark"><%= student.department %></span>
+              </div>
+            </div>
+
+            <div class="col-12 col-md-6">
+              <div class="p-2.5 bg-light rounded border">
+                <span class="text-muted d-block" style="font-size: 0.75rem;">Batch</span>
+                <span class="fw-bold text-dark"><%= student.batch %></span>
+              </div>
+            </div>
+
+            <div class="col-12">
+              <div class="p-2.5 bg-light rounded border">
+                <span class="text-muted d-block" style="font-size: 0.75rem;">Conduct &amp; Character</span>
+                <span class="fw-bold text-success"><i class="fas fa-star me-1"></i> <%= student.conduct || 'Good' %></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-4 p-3 bg-light rounded border small">
+            <div class="d-flex justify-content-between align-items-center text-muted" style="font-size: 0.75rem;">
+              <span>Cryptographic Verification Hash:</span>
+              <span>SHA-256</span>
+            </div>
+            <code class="d-block text-break mt-1 text-secondary" style="font-size: 0.7rem;"><%= tc.verification_hash %></code>
+          </div>
+        </div>
+      <% } else { %>
+        <div class="verify-status-banner failed">
+          <div class="verify-badge-icon">
+            <i class="fas fa-times-circle"></i>
+          </div>
+          <h3 class="fw-bold mb-1">VERIFICATION FAILED</h3>
+          <p class="mb-0 small opacity-90"><%= error %></p>
+        </div>
+        <div class="p-4 text-center">
+          <p class="text-muted small">The certificate number scanned does not exist in our institutional database records. Please double check the QR Code or contact the college administration.</p>
+        </div>
+      <% } %>
+    </div>
+
+    <div class="text-center mt-4 text-muted small">
+      Digital Verification System &copy; <%= settings.college_name %>
+    </div>
+  </div>
+
+</body>
+</html>
