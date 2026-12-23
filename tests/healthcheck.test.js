@@ -120,7 +120,7 @@ describe('2. Security Helpers', () => {
     process.env.VERCEL_URL = 'tc-gen-preview-123.vercel.app';
     process.env.ALLOWED_ORIGINS = 'https://tc.customcollege.edu, https://*.evil.com';
     try {
-      // Exact configured production Vercel origin
+      // Exact configured production Vercel origin & AI Studio dev/shared preview origins
       assert.equal(isSameOriginRequest({
         headers: {
           origin: 'https://tc-generation-iuu7k4e87-hemanprabu-hubs-projects.vercel.app',
@@ -128,6 +128,24 @@ describe('2. Security Helpers', () => {
           'x-forwarded-proto': 'https',
         },
       }), true);
+      assert.equal(isSameOriginRequest({
+        headers: {
+          origin: 'https://ais-dev-45esjqzotzpecn2j4dvej3-143837192986.asia-southeast1.run.app',
+          host: '127.0.0.1:3000',
+        },
+      }), true);
+      assert.equal(isSameOriginRequest({
+        headers: {
+          origin: 'https://ais-pre-45esjqzotzpecn2j4dvej3-143837192986.asia-southeast1.run.app',
+          host: '127.0.0.1:3000',
+        },
+      }), true);
+      assert.equal(isSameOriginRequest({
+        headers: {
+          origin: 'https://evil-attacker.asia-southeast1.run.app',
+          host: '127.0.0.1:3000',
+        },
+      }), false);
 
       // Scheme downgrade http:// against https:// production origin must be blocked
       assert.equal(isSameOriginRequest({
