@@ -16,6 +16,7 @@ import {
   detectAllowedImageType,
   isValidXlsxMagicBytes,
   isValidCsrfToken,
+  isSameOriginRequest,
   encryptSecret,
   decryptSecret,
   validateStudentFields,
@@ -111,6 +112,61 @@ describe('2. Security Helpers', () => {
     assert.equal(isValidCsrfToken('abcdef123456', 'abcdef123456'), true);
     assert.equal(isValidCsrfToken('abcdef123456', 'abcdef123457'), false);
     assert.equal(isValidCsrfToken('abcdef123456', ''), false);
+  });
+
+  it('allows matching proxy/Vercel origins and Origin: null with same-origin Referer while blocking cross-origin requests', () => {
+    const prevVercelUrl = process.env.VERCEL_URL;
+    process.env.VERCEL_URL = 'tc-gen-preview-123.vercel.app';
+    try {
+      // Exact Vercel preview host matching Host or X-Forwarded-Host list
+      assert.equal(isSameOriginRequest({
+        headers: {
+          origin: 'https://tc-gen-preview-123.vercel.app',
+          'x-forwarded-host': 'other-alias.vercel.app, tc-gen-preview-123.vercel.app',
+          host: 'internal-host:443',
+        },
+      }), true);
+
+      // Default port normalization (:443)
+      assert.equal(isSameOriginRequest({
+        headers: {
+          origin: 'https://tc-gen.example.edu',
+          host: 'tc-gen.example.edu:443',
+        },
+      }), true);
+
+      // Safari Origin: null with same-origin Referer
+      assert.equal(isSameOriginRequest({
+        headers: {
+          origin: 'null',
+          referer: 'https://tc-gen-preview-123.vercel.app/login',
+          host: 'tc-gen-preview-123.vercel.app',
+        },
+      }), true);
+
+      // Origin: null without Referer or with foreign Referer must be blocked
+      assert.equal(isSameOriginRequest({
+        headers: { origin: 'null', host: 'tc-gen-preview-123.vercel.app' },
+      }), false);
+      assert.equal(isSameOriginRequest({
+        headers: {
+          origin: 'null',
+          referer: 'https://evil.vercel.app/phish',
+          host: 'tc-gen-preview-123.vercel.app',
+        },
+      }), false);
+
+      // Different Vercel app origin must be strictly blocked
+      assert.equal(isSameOriginRequest({
+        headers: {
+          origin: 'https://evil.vercel.app',
+          host: 'tc-gen-preview-123.vercel.app',
+        },
+      }), false);
+    } finally {
+      if (prevVercelUrl === undefined) delete process.env.VERCEL_URL;
+      else process.env.VERCEL_URL = prevVercelUrl;
+    }
   });
 
   it('encrypts and decrypts secrets with AES-256-GCM and keeps legacy plaintext readable', () => {

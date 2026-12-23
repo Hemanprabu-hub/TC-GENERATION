@@ -354,6 +354,14 @@ function apiLoginRequired(req, res, next) {
 // CSRF enforcement middleware (Origin check + timing-safe session token check)
 function csrfVerifyOrigin(req, res, next) {
   if (!isSameOriginRequest(req)) {
+    const sanitize = (v) => String(v || '').replace(/[\r\n]/g, ' ').slice(0, 160);
+    console.warn('[SECURITY] Origin check rejected', {
+      origin: sanitize(req.headers.origin),
+      referer: sanitize(req.headers.referer ? (() => { try { return new URL(req.headers.referer).origin; } catch { return 'invalid'; } })() : ''),
+      host: sanitize(req.headers.host),
+      forwardedHost: sanitize(req.headers['x-forwarded-host']),
+      path: sanitize(req.path),
+    });
     if (req.path.startsWith('/api/')) {
       return res.status(403).json({ valid: false, error: 'Cross-origin request blocked.' });
     }
