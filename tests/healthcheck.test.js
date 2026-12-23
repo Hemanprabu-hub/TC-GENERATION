@@ -114,17 +114,51 @@ describe('2. Security Helpers', () => {
     assert.equal(isValidCsrfToken('abcdef123456', ''), false);
   });
 
-  it('allows matching proxy/Vercel origins and Origin: null with same-origin Referer while blocking cross-origin requests', () => {
+  it('enforces exact allowed origins (production Vercel origin, ALLOWED_ORIGINS, scheme check, Safari Origin: null, Referer fallback, local dev) and blocks foreign/wildcard origins', () => {
     const prevVercelUrl = process.env.VERCEL_URL;
+    const prevAllowedOrigins = process.env.ALLOWED_ORIGINS;
     process.env.VERCEL_URL = 'tc-gen-preview-123.vercel.app';
+    process.env.ALLOWED_ORIGINS = 'https://tc.customcollege.edu, https://*.evil.com';
     try {
-      // Exact Vercel preview host matching Host or X-Forwarded-Host list
+      // Exact configured production Vercel origin
+      assert.equal(isSameOriginRequest({
+        headers: {
+          origin: 'https://tc-generation-iuu7k4e87-hemanprabu-hubs-projects.vercel.app',
+          host: 'internal-lambda-host',
+          'x-forwarded-proto': 'https',
+        },
+      }), true);
+
+      // Scheme downgrade http:// against https:// production origin must be blocked
+      assert.equal(isSameOriginRequest({
+        headers: {
+          origin: 'http://tc-generation-iuu7k4e87-hemanprabu-hubs-projects.vercel.app',
+          host: 'tc-generation-iuu7k4e87-hemanprabu-hubs-projects.vercel.app',
+          'x-forwarded-proto': 'https',
+        },
+      }), false);
+
+      // Exact Vercel preview host matching X-Forwarded-Host list
       assert.equal(isSameOriginRequest({
         headers: {
           origin: 'https://tc-gen-preview-123.vercel.app',
           'x-forwarded-host': 'other-alias.vercel.app, tc-gen-preview-123.vercel.app',
+          'x-forwarded-proto': 'https',
           host: 'internal-host:443',
         },
+      }), true);
+
+      // Exact ALLOWED_ORIGINS entry works while wildcard entry is ignored
+      assert.equal(isSameOriginRequest({
+        headers: { origin: 'https://tc.customcollege.edu', host: 'internal-host', 'x-forwarded-proto': 'https' },
+      }), true);
+      assert.equal(isSameOriginRequest({
+        headers: { origin: 'https://sub.evil.com', host: 'internal-host', 'x-forwarded-proto': 'https' },
+      }), false);
+
+      // Local HTTP development continues to work
+      assert.equal(isSameOriginRequest({
+        headers: { origin: 'http://localhost:3000', host: 'localhost:3000' },
       }), true);
 
       // Default port normalization (:443)
@@ -132,6 +166,7 @@ describe('2. Security Helpers', () => {
         headers: {
           origin: 'https://tc-gen.example.edu',
           host: 'tc-gen.example.edu:443',
+          'x-forwarded-proto': 'https',
         },
       }), true);
 
@@ -139,33 +174,47 @@ describe('2. Security Helpers', () => {
       assert.equal(isSameOriginRequest({
         headers: {
           origin: 'null',
-          referer: 'https://tc-gen-preview-123.vercel.app/login',
-          host: 'tc-gen-preview-123.vercel.app',
+          referer: 'https://tc-generation-iuu7k4e87-hemanprabu-hubs-projects.vercel.app/login',
+          host: 'tc-generation-iuu7k4e87-hemanprabu-hubs-projects.vercel.app',
+          'x-forwarded-proto': 'https',
         },
       }), true);
 
+      // Missing Origin with foreign Referer must be blocked
+      assert.equal(isSameOriginRequest({
+        headers: {
+          referer: 'https://attacker.example/csrf.html',
+          host: 'tc-generation-iuu7k4e87-hemanprabu-hubs-projects.vercel.app',
+          'x-forwarded-proto': 'https',
+        },
+      }), false);
+
       // Origin: null without Referer or with foreign Referer must be blocked
       assert.equal(isSameOriginRequest({
-        headers: { origin: 'null', host: 'tc-gen-preview-123.vercel.app' },
+        headers: { origin: 'null', host: 'tc-gen-preview-123.vercel.app', 'x-forwarded-proto': 'https' },
       }), false);
       assert.equal(isSameOriginRequest({
         headers: {
           origin: 'null',
           referer: 'https://evil.vercel.app/phish',
           host: 'tc-gen-preview-123.vercel.app',
+          'x-forwarded-proto': 'https',
         },
       }), false);
 
       // Different Vercel app origin must be strictly blocked
       assert.equal(isSameOriginRequest({
         headers: {
-          origin: 'https://evil.vercel.app',
-          host: 'tc-gen-preview-123.vercel.app',
+          origin: 'https://tc-generation-evil.vercel.app',
+          host: 'tc-generation-iuu7k4e87-hemanprabu-hubs-projects.vercel.app',
+          'x-forwarded-proto': 'https',
         },
       }), false);
     } finally {
       if (prevVercelUrl === undefined) delete process.env.VERCEL_URL;
       else process.env.VERCEL_URL = prevVercelUrl;
+      if (prevAllowedOrigins === undefined) delete process.env.ALLOWED_ORIGINS;
+      else process.env.ALLOWED_ORIGINS = prevAllowedOrigins;
     }
   });
 
