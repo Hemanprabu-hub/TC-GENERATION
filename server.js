@@ -164,15 +164,39 @@ if (isDatabaseActive()) {
 
 app.use(session(sessionConfig));
 
+// Handle favicon before session/DB middleware to avoid unnecessary 404 console errors across browsers
+app.get('/favicon.ico', (_req, res) => res.status(204).end());
+
+function isHttpsRequest(req) {
+  const proto = String(req.headers['x-forwarded-proto'] || req.protocol || '').toLowerCase();
+  return Boolean(req.secure || proto.includes('https'));
+}
+
+function getSessionCookieOptions(req) {
+  const isHttps = isHttpsRequest(req);
+  return {
+    path: '/',
+    httpOnly: true,
+    secure: isHttps,
+    sameSite: isHttps ? 'none' : 'lax',
+    partitioned: isHttps,
+  };
+}
+
+function applySessionCookiePolicy(req) {
+  if (req.session && req.session.cookie) {
+    const opts = getSessionCookieOptions(req);
+    req.session.cookie.path = opts.path;
+    req.session.cookie.httpOnly = opts.httpOnly;
+    req.session.cookie.secure = opts.secure;
+    req.session.cookie.sameSite = opts.sameSite;
+    req.session.cookie.partitioned = opts.partitioned;
+  }
+}
+
 // Use SameSite=None; Secure; Partitioned when served over HTTPS (required inside cross-site preview iframes)
 app.use((req, _res, next) => {
-  const proto = String(req.headers['x-forwarded-proto'] || req.protocol || '').toLowerCase();
-  const isHttps = req.secure || proto.includes('https');
-  if (req.session && req.session.cookie) {
-    req.session.cookie.secure = isHttps;
-    req.session.cookie.sameSite = isHttps ? 'none' : 'lax';
-    req.session.cookie.partitioned = isHttps;
-  }
+  applySessionCookiePolicy(req);
   next();
 });
 
@@ -399,14 +423,14 @@ function csrfCheckToken(req, res, next) {
     if (req.path.startsWith('/api/')) {
       return res.status(403).json({ valid: false, error: 'Invalid or missing CSRF token.' });
     }
-    return res.status(403).send(`<!DOCTYPE html>
+    return res.status(403).set('Cache-Control', 'no-store').send(`<!DOCTYPE html>
 <html lang="en">
-<head><meta charset="utf-8"><title>403 Forbidden | Smart TC Generator</title>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>403 Forbidden | Smart TC Generator</title>
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet"></head>
 <body class="bg-light d-flex align-items-center justify-content-center min-vh-100">
   <div class="text-center p-5 bg-white rounded-4 shadow-sm" style="max-width: 460px;">
     <h1 class="display-5 fw-bold text-danger">403</h1>
-    <p class="text-muted mb-4">Invalid or expired security token. Please refresh the page and try again.</p>
+    <p class="text-muted mb-4">Invalid or expired security token. Please reload the login page (ensure cookies are enabled) and try again.</p>
     <a href="/login" class="btn btn-primary">Return to Login</a>
   </div>
 </body></html>`);
@@ -491,10 +515,30 @@ app.get('/', (req, res) => {
   return res.redirect('/login');
 });
 
+app.get(['/signin', '/admin', '/setup-admin', '/logout'], (req, res) => {
+  if (req.session?.admin_id) return res.redirect('/dashboard');
+  return res.redirect('/login');
+});
+
 app.get('/login', async (req, res, next) => {
   try {
+    // Prevent Chrome, Edge, and Safari bfcache/HTTP cache from serving a stale CSRF token
+    res.set({
+      'Cache-Control': 'no-store, no-cache, must-revalidate, private',
+      Pragma: 'no-cache',
+      Expires: '0',
+      Vary: 'Cookie',
+    });
     if (req.session?.admin_id) return res.redirect('/dashboard');
     const needsSetup = !(await hasAnyAdmin());
+    if (req.session) {
+      ensureCsrfToken(req.session);
+      applySessionCookiePolicy(req);
+      return req.session.save((saveErr) => {
+        if (saveErr) return next(saveErr);
+        return res.render('login', { needsSetup });
+      });
+    }
     return res.render('login', { needsSetup });
   } catch (err) {
     return next(err);
@@ -511,7 +555,7 @@ app.post('/setup-admin', authLimiter, async (req, res, next) => {
     const result = await setupFirstAdmin(username, password, fullName, email);
     if (!result.ok) {
       flash(req, 'danger', result.error);
-      return res.redirect('/login');
+      return req.session.save(() => res.redirect('/login'));
     }
 
     const admin = result.admin;
@@ -519,13 +563,17 @@ app.post('/setup-admin', authLimiter, async (req, res, next) => {
       if (regenErr) return next(regenErr);
       (async () => {
         try {
+          applySessionCookiePolicy(req);
           ensureCsrfToken(req.session);
           req.session.admin_id = admin.id;
           req.session.user = admin.username;
           req.session.admin_name = admin.full_name;
           await logActivity(admin.username, 'Admin Setup', `Initial administrator '${admin.username}' configured.`);
           flash(req, 'success', `Admin account created. Welcome, ${admin.full_name}!`);
-          return req.session.save(() => res.redirect('/dashboard'));
+          return req.session.save((saveErr) => {
+            if (saveErr) return next(saveErr);
+            return res.redirect('/dashboard');
+          });
         } catch (err) {
           return next(err);
         }
@@ -547,13 +595,17 @@ app.post('/login', authLimiter, async (req, res, next) => {
         if (regenErr) return next(regenErr);
         (async () => {
           try {
+            applySessionCookiePolicy(req);
             ensureCsrfToken(req.session);
             req.session.admin_id = admin.id;
             req.session.user = admin.username;
             req.session.admin_name = admin.full_name;
             await logActivity(admin.username, 'Admin Login', `User '${admin.username}' logged in successfully.`);
             flash(req, 'success', `Welcome back, ${admin.full_name}!`);
-            return req.session.save(() => res.redirect('/dashboard'));
+            return req.session.save((saveErr) => {
+              if (saveErr) return next(saveErr);
+              return res.redirect('/dashboard');
+            });
           } catch (err) {
             return next(err);
           }
@@ -562,7 +614,7 @@ app.post('/login', authLimiter, async (req, res, next) => {
     }
 
     flash(req, 'danger', 'Invalid Username or Password. Please try again.');
-    return res.redirect('/login');
+    return req.session.save(() => res.redirect('/login'));
   } catch (err) {
     return next(err);
   }
@@ -575,8 +627,9 @@ app.post('/logout', async (req, res) => {
   } catch {
     // ignore log error during logout
   }
+  const cookieOpts = getSessionCookieOptions(req);
   req.session.destroy(() => {
-    res.clearCookie('connect.sid');
+    res.clearCookie('connect.sid', cookieOpts);
     res.redirect('/login');
   });
 });

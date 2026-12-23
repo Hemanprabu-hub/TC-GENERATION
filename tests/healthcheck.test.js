@@ -467,6 +467,77 @@ describe('6. End-to-End HTTP Security & Functional Tests', () => {
     assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
   });
 
+  it('prevents cross-browser login 404/403 issues (favicon, auth GET redirects, no-store, HTTPS cookie regeneration, Vercel/Safari origin)', async () => {
+    const favRes = await fetch(`${baseUrl}/favicon.ico`);
+    assert.equal(favRes.status, 204);
+
+    for (const p of ['/setup-admin', '/logout', '/signin', '/admin']) {
+      const r = await fetch(`${baseUrl}${p}`, { redirect: 'manual' });
+      assert.equal(r.status, 302, `Expected ${p} to redirect instead of 404`);
+      assert.equal(r.headers.get('location'), '/login');
+    }
+
+    const jar = new CookieJar();
+    const proxyHost = 'tc-gen-cross-browser.vercel.app';
+    const loginGet = await fetch(`${baseUrl}/login`, {
+      headers: { 'X-Forwarded-Host': proxyHost, 'X-Forwarded-Proto': 'https' },
+    });
+    assert.equal(loginGet.status, 200);
+    assert.ok((loginGet.headers.get('cache-control') || '').includes('no-store'));
+    const getCookieHeader = (loginGet.headers.getSetCookie ? loginGet.headers.getSetCookie() : []).join('; ');
+    assert.ok(/Secure/i.test(getCookieHeader) && /SameSite=None/i.test(getCookieHeader) && /Partitioned/i.test(getCookieHeader));
+    jar.update(loginGet);
+    const loginHtml = await loginGet.text();
+    assert.ok(loginHtml.includes("addEventListener('pageshow'"));
+    const csrf = extractCsrf(loginHtml);
+
+    // Simulate HTTPS POST login with matching Origin + X-Forwarded-Host
+    const loginPost = await fetch(`${baseUrl}/login`, {
+      method: 'POST',
+      redirect: 'manual',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+        Origin: `https://${proxyHost}`,
+        'X-Forwarded-Host': proxyHost,
+        'X-Forwarded-Proto': 'https',
+        Cookie: jar.header(),
+      },
+      body: new URLSearchParams({ _csrf: csrf, username: 'qaadmin', password: testPassword }),
+    });
+    assert.equal(loginPost.status, 302);
+    assert.equal(loginPost.headers.get('location'), '/dashboard');
+    const regenCookies = (loginPost.headers.getSetCookie ? loginPost.headers.getSetCookie() : []).join('; ');
+    assert.ok(/Secure/i.test(regenCookies), 'Regenerated session cookie must stay Secure on HTTPS');
+    assert.ok(/SameSite=None/i.test(regenCookies), 'Regenerated session cookie must keep SameSite=None on HTTPS');
+    assert.ok(/Partitioned/i.test(regenCookies), 'Regenerated session cookie must keep Partitioned on HTTPS');
+    jar.update(loginPost);
+
+    // Fetch fresh CSRF token on dashboard and verify logout emits matching clearCookie attributes
+    const dash = await fetch(`${baseUrl}/dashboard`, {
+      headers: { 'X-Forwarded-Host': proxyHost, 'X-Forwarded-Proto': 'https', Cookie: jar.header() },
+    });
+    assert.equal(dash.status, 200);
+    const dashCsrf = extractCsrf(await dash.text());
+
+    const logoutPost = await fetch(`${baseUrl}/logout`, {
+      method: 'POST',
+      redirect: 'manual',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+        Origin: 'null',
+        Referer: `https://${proxyHost}/dashboard`,
+        'X-Forwarded-Host': proxyHost,
+        'X-Forwarded-Proto': 'https',
+        Cookie: jar.header(),
+      },
+      body: new URLSearchParams({ _csrf: dashCsrf }),
+    });
+    assert.equal(logoutPost.status, 302);
+    assert.equal(logoutPost.headers.get('location'), '/login');
+    const clearCookies = (logoutPost.headers.getSetCookie ? logoutPost.headers.getSetCookie() : []).join('; ');
+    assert.ok(/Secure/i.test(clearCookies) && /SameSite=None/i.test(clearCookies) && /Partitioned/i.test(clearCookies));
+  });
+
   it('returns 401 JSON for unauthenticated /api/validate-student and 302 for protected HTML pages', async () => {
     const jar = new CookieJar();
     const loginPage = await fetch(`${baseUrl}/login`);
