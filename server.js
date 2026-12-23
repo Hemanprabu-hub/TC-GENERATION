@@ -29,8 +29,6 @@ import {
 import {
   initStore,
   getStorageMode,
-  hasAnyAdmin,
-  setupFirstAdmin,
   verifyAdminCredentials,
   getCollegeSettings,
   updateCollegeSettings,
@@ -530,55 +528,15 @@ app.get('/login', async (req, res, next) => {
       Vary: 'Cookie',
     });
     if (req.session?.admin_id) return res.redirect('/dashboard');
-    const needsSetup = !(await hasAnyAdmin());
     if (req.session) {
       ensureCsrfToken(req.session);
       applySessionCookiePolicy(req);
       return req.session.save((saveErr) => {
         if (saveErr) return next(saveErr);
-        return res.render('login', { needsSetup });
+        return res.render('login');
       });
     }
-    return res.render('login', { needsSetup });
-  } catch (err) {
-    return next(err);
-  }
-});
-
-app.post('/setup-admin', authLimiter, async (req, res, next) => {
-  try {
-    const username = String(req.body.username || '').trim();
-    const password = String(req.body.password || '');
-    const fullName = String(req.body.full_name || 'System Administrator').trim();
-    const email = String(req.body.email || '').trim();
-
-    const result = await setupFirstAdmin(username, password, fullName, email);
-    if (!result.ok) {
-      flash(req, 'danger', result.error);
-      return req.session.save(() => res.redirect('/login'));
-    }
-
-    const admin = result.admin;
-    return req.session.regenerate((regenErr) => {
-      if (regenErr) return next(regenErr);
-      (async () => {
-        try {
-          applySessionCookiePolicy(req);
-          ensureCsrfToken(req.session);
-          req.session.admin_id = admin.id;
-          req.session.user = admin.username;
-          req.session.admin_name = admin.full_name;
-          await logActivity(admin.username, 'Admin Setup', `Initial administrator '${admin.username}' configured.`);
-          flash(req, 'success', `Admin account created. Welcome, ${admin.full_name}!`);
-          return req.session.save((saveErr) => {
-            if (saveErr) return next(saveErr);
-            return res.redirect('/dashboard');
-          });
-        } catch (err) {
-          return next(err);
-        }
-      })();
-    });
+    return res.render('login');
   } catch (err) {
     return next(err);
   }

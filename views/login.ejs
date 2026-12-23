@@ -84,71 +84,34 @@
         <% }) %>
       <% } %>
 
-      <% if (typeof needsSetup !== 'undefined' && needsSetup) { %>
-        <div class="alert alert-info small mb-3">
-          <i class="fas fa-user-shield me-1"></i>
-          <strong>First-Time Setup:</strong> Create the initial administrator account (minimum 8-character password).
+      <form action="/login" method="POST">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <div class="mb-3">
+          <label class="form-label fw-bold small text-secondary">Admin Username</label>
+          <div class="input-icon-group">
+            <i class="fas fa-user"></i>
+            <input type="text" name="username" class="form-control form-control-lg" placeholder="Enter admin username" autocomplete="username" required>
+          </div>
         </div>
-        <form action="/setup-admin" method="POST">
-          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-          <div class="mb-3">
-            <label class="form-label fw-bold small text-secondary">Full Name</label>
-            <div class="input-icon-group">
-              <i class="fas fa-id-badge"></i>
-              <input type="text" name="full_name" class="form-control form-control-lg" placeholder="System Administrator" required>
-            </div>
+
+        <div class="mb-4">
+          <label class="form-label fw-bold small text-secondary">Password</label>
+          <div class="input-icon-group">
+            <i class="fas fa-lock"></i>
+            <input type="password" name="password" class="form-control form-control-lg" placeholder="Enter password" autocomplete="current-password" required>
           </div>
-
-          <div class="mb-3">
-            <label class="form-label fw-bold small text-secondary">Admin Username</label>
-            <div class="input-icon-group">
-              <i class="fas fa-user"></i>
-              <input type="text" name="username" class="form-control form-control-lg" placeholder="Choose admin username" autocomplete="username" required minlength="3" maxlength="50">
-            </div>
-          </div>
-
-          <div class="mb-4">
-            <label class="form-label fw-bold small text-secondary">Password</label>
-            <div class="input-icon-group">
-              <i class="fas fa-lock"></i>
-              <input type="password" name="password" class="form-control form-control-lg" placeholder="Minimum 8 characters" autocomplete="new-password" required minlength="8">
-            </div>
-          </div>
-
-          <button type="submit" class="btn btn-primary-custom w-100 justify-content-center py-2.5 fs-6 fw-bold">
-            <i class="fas fa-user-check"></i> Create Admin &amp; Continue
-          </button>
-        </form>
-      <% } else { %>
-        <form action="/login" method="POST">
-          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-          <div class="mb-3">
-            <label class="form-label fw-bold small text-secondary">Admin Username</label>
-            <div class="input-icon-group">
-              <i class="fas fa-user"></i>
-              <input type="text" name="username" class="form-control form-control-lg" placeholder="Enter admin username" autocomplete="username" required>
-            </div>
-          </div>
-
-          <div class="mb-4">
-            <label class="form-label fw-bold small text-secondary">Password</label>
-            <div class="input-icon-group">
-              <i class="fas fa-lock"></i>
-              <input type="password" name="password" class="form-control form-control-lg" placeholder="Enter password" autocomplete="current-password" required>
-            </div>
-          </div>
-
-          <button type="submit" class="btn btn-primary-custom w-100 justify-content-center py-2.5 fs-6 fw-bold">
-            <i class="fas fa-sign-in-alt"></i> Sign In to Dashboard
-          </button>
-        </form>
-
-        <div class="mt-4 text-center">
-          <small class="text-muted" style="font-size: 0.78rem;">
-            Authorized college staff access only.
-          </small>
         </div>
-      <% } %>
+
+        <button type="submit" class="btn btn-primary-custom w-100 justify-content-center py-2.5 fs-6 fw-bold">
+          <i class="fas fa-sign-in-alt"></i> Sign In to Dashboard
+        </button>
+      </form>
+
+      <div class="mt-4 text-center">
+        <small class="text-muted" style="font-size: 0.78rem;">
+          Authorized college staff access only.
+        </small>
+      </div>
     </div>
   </div>
 

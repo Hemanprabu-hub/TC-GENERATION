@@ -538,7 +538,23 @@ describe('6. End-to-End HTTP Security & Functional Tests', () => {
     jar.update(loginGet);
     const loginHtml = await loginGet.text();
     assert.ok(loginHtml.includes("addEventListener('pageshow'"));
+    assert.ok(!loginHtml.includes('/setup-admin'), 'Login page must not include first-time admin setup form');
+    assert.ok(!loginHtml.includes('First-Time Setup'), 'Login page must not include First-Time Setup banner');
     const csrf = extractCsrf(loginHtml);
+
+    // Ensure POST /setup-admin is completely removed (404 even with valid CSRF & Origin)
+    const removedSetupPost = await fetch(`${baseUrl}/setup-admin`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+        Origin: `https://${proxyHost}`,
+        'X-Forwarded-Host': proxyHost,
+        'X-Forwarded-Proto': 'https',
+        Cookie: jar.header(),
+      },
+      body: new URLSearchParams({ _csrf: csrf, username: 'rogueadmin', password: 'RoguePassword!123' }),
+    });
+    assert.equal(removedSetupPost.status, 404, 'POST /setup-admin must return 404 after removing setup page');
 
     // Simulate HTTPS POST login with matching Origin + X-Forwarded-Host
     const loginPost = await fetch(`${baseUrl}/login`, {
