@@ -58,6 +58,7 @@
         </div>
         <div class="card-body-custom">
           <form action="/generate-tc" method="POST">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
             <input type="hidden" name="student_id" value="<%= student.id %>">
 
             <!-- TC & Issue Date Bar -->
@@ -78,34 +79,17 @@
               </div>
             </div>
 
-            <!-- Student 1-16 Fields -->
-            <h6 class="fw-bold text-navy border-bottom pb-2 mb-3"><i class="fas fa-list-ol me-2"></i> Student Details (Fields 1 – 16)</h6>
+            <!-- Student 1-16 Fields (aligned with official TC certificate order) -->
+            <h6 class="fw-bold text-navy border-bottom pb-2 mb-3"><i class="fas fa-list-ol me-2"></i> Student Details (Official TC Fields 1 – 16)</h6>
 
             <div class="row g-3">
               <div class="col-md-6">
                 <label class="form-label fw-semibold small">1. Name of the Student</label>
-                <input type="text" name="name" class="form-control" value="<%= student.name %>" required>
+                <input type="text" name="name" class="form-control" maxlength="150" value="<%= student.name %>" required>
               </div>
 
               <div class="col-md-6">
-                <label class="form-label fw-semibold small">2. Father / Mother / Guardian</label>
-                <input type="text" name="father_mother_name" class="form-control" value="<%= student.father_mother_name || '' %>">
-              </div>
-
-              <div class="col-md-6">
-                <label class="form-label fw-semibold small">3. Nationality &amp; Religion/Community</label>
-                <div class="row g-2">
-                  <div class="col-6">
-                    <input type="text" name="nationality" class="form-control" value="<%= student.nationality || 'Indian' %>">
-                  </div>
-                  <div class="col-6">
-                    <input type="text" name="religion_community" class="form-control" value="<%= student.religion_community || '' %>">
-                  </div>
-                </div>
-              </div>
-
-              <div class="col-md-6">
-                <label class="form-label fw-semibold small">4. Sex / Gender</label>
+                <label class="form-label fw-semibold small">2. Gender</label>
                 <select name="gender" class="form-select">
                   <option value="Male" <%= student.gender === 'Male' ? 'selected' : '' %>>Male</option>
                   <option value="Female" <%= student.gender === 'Female' ? 'selected' : '' %>>Female</option>
@@ -114,68 +98,99 @@
               </div>
 
               <div class="col-md-6">
-                <label class="form-label fw-semibold small">5. Date of Birth (Figures)</label>
-                <input type="text" name="dob" class="form-control" value="<%= student.dob %>" required>
+                <label class="form-label fw-semibold small">3. Name of the Parent / Guardian</label>
+                <input type="text" name="father_mother_name" class="form-control" maxlength="150" value="<%= student.father_mother_name || '' %>">
               </div>
 
               <div class="col-md-6">
-                <label class="form-label fw-semibold small">5b. Date of Birth (In Words)</label>
-                <input type="text" name="dob_words" class="form-control bg-light" value="<%= student.dob_words || '' %>" readonly>
-              </div>
-
-              <div class="col-12">
-                <label class="form-label fw-semibold small">6. Personal Marks of Identification</label>
-                <textarea name="identification_marks" class="form-control" rows="2"><%= student.identification_marks || '' %></textarea>
-              </div>
-
-              <div class="col-md-6">
-                <label class="form-label fw-semibold small">7. Date of Admission &amp; Course</label>
-                <input type="text" name="admission_class" class="form-control" value="<%= student.admission_class || student.department %>">
+                <label class="form-label fw-semibold small">4 &amp; 5. Nationality, Religion &amp; Community</label>
+                <div class="row g-2">
+                  <div class="col-5">
+                    <input type="text" name="nationality" class="form-control" maxlength="50" value="<%= student.nationality || 'Indian' %>" placeholder="Nationality">
+                  </div>
+                  <div class="col-7">
+                    <input type="text" name="religion_community" class="form-control" maxlength="100" value="<%= student.religion_community || '' %>" placeholder="Religion / Community">
+                  </div>
+                </div>
               </div>
 
               <div class="col-md-6">
-                <label class="form-label fw-semibold small">8. Course Left (Dept &amp; Batch)</label>
+                <label class="form-label fw-semibold small">6. Date of Birth (DD/MM/YYYY)</label>
+                <input type="text" name="dob" class="form-control" maxlength="20" value="<%= student.dob %>" required>
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label fw-semibold small">7. Date of Birth (In Words)</label>
+                <input type="text" name="dob_words" class="form-control bg-light" maxlength="200" value="<%= student.dob_words || '' %>" readonly>
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label fw-semibold small">8. Date of Admission</label>
+                <input type="text" name="admission_date" class="form-control" maxlength="20" value="<%= student.admission_date || '' %>" placeholder="DD/MM/YYYY">
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label fw-semibold small">9. Class in which Admitted</label>
+                <input type="text" name="admission_class" class="form-control" maxlength="100" value="<%= student.admission_class || student.department %>">
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label fw-semibold small">10. Date Left (Uses Certificate Issue Date)</label>
+                <input type="text" class="form-control bg-light" value="<%= today_str %>" readonly>
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label fw-semibold small">11. Class Studying at Time of Leaving</label>
                 <input type="text" class="form-control bg-light" value="<%= student.department %> (<%= student.batch %>)" readonly>
               </div>
 
               <div class="col-md-6">
-                <label class="form-label fw-semibold small">9. Medium of Instruction</label>
-                <input type="text" name="medium_of_instruction" class="form-control" value="<%= student.medium_of_instruction || 'English' %>">
+                <label class="form-label fw-semibold small">12. Whether Qualified for Promotion</label>
+                <input type="text" name="qualified_for_promotion" class="form-control" maxlength="100" value="<%= student.qualified_for_promotion || 'Yes, Qualified for Promotion' %>">
               </div>
 
               <div class="col-md-6">
-                <label class="form-label fw-semibold small">10. Qualified for Promotion</label>
-                <input type="text" name="qualified_for_promotion" class="form-control" value="<%= student.qualified_for_promotion || 'Yes, Qualified for Promotion' %>">
+                <label class="form-label fw-semibold small">13. Medium of Instruction</label>
+                <input type="text" name="medium_of_instruction" class="form-control" maxlength="50" value="<%= student.medium_of_instruction || 'English' %>">
+              </div>
+
+              <div class="col-md-12">
+                <label class="form-label fw-semibold small">14. Reason for Leaving the Institution</label>
+                <input type="text" name="reason_for_leaving" class="form-control" maxlength="200" value="<%= student.reason_for_leaving || 'Course Completed' %>">
               </div>
 
               <div class="col-md-6">
-                <label class="form-label fw-semibold small">11. Fees Paid Status</label>
-                <input type="text" name="fees_paid" class="form-control" value="<%= student.fees_paid || 'Yes, All Dues Cleared' %>">
+                <label class="form-label fw-semibold small">15. Date of Application for TC</label>
+                <input type="text" name="tc_application_date" class="form-control" maxlength="20" value="<%= student.tc_application_date || today_str %>">
               </div>
 
               <div class="col-md-6">
-                <label class="form-label fw-semibold small">12. Fee Concession Received</label>
-                <input type="text" name="fee_concession" class="form-control" value="<%= student.fee_concession || 'No' %>">
+                <label class="form-label fw-semibold small">16. Conduct &amp; Character</label>
+                <input type="text" name="conduct" class="form-control" maxlength="100" value="<%= student.conduct || 'Good' %>">
               </div>
+            </div>
 
-              <div class="col-md-6">
-                <label class="form-label fw-semibold small">13. Date of Application for TC</label>
-                <input type="text" name="tc_application_date" class="form-control" value="<%= student.tc_application_date || today_str %>">
-              </div>
-
-              <div class="col-md-6">
-                <label class="form-label fw-semibold small">15. Conduct &amp; Character</label>
-                <input type="text" name="conduct" class="form-control" value="<%= student.conduct || 'Good' %>">
-              </div>
-
+            <!-- Additional Institutional Records (Page 2 UMIS / Student Register) -->
+            <h6 class="fw-bold text-navy border-bottom pb-2 mt-4 mb-3"><i class="fas fa-folder-open me-2"></i> 17. Additional Institutional Records</h6>
+            <div class="row g-3">
               <div class="col-12">
-                <label class="form-label fw-semibold small">16. Reason for leaving the institution</label>
-                <input type="text" name="reason_for_leaving" class="form-control" value="<%= student.reason_for_leaving || 'Course Completed' %>">
+                <label class="form-label fw-semibold small">Personal Marks of Identification</label>
+                <textarea name="identification_marks" class="form-control" rows="2" maxlength="1000"><%= student.identification_marks || '' %></textarea>
               </div>
 
-              <div class="col-12">
-                <label class="form-label fw-semibold small">17. UMIS No</label>
-                <input type="text" name="umis_no" class="form-control" value="<%= student.umis_no || '' %>">
+              <div class="col-md-4">
+                <label class="form-label fw-semibold small">Fees Paid Status</label>
+                <input type="text" name="fees_paid" class="form-control" maxlength="100" value="<%= student.fees_paid || 'Yes, All Dues Cleared' %>">
+              </div>
+
+              <div class="col-md-4">
+                <label class="form-label fw-semibold small">Fee Concession Received</label>
+                <input type="text" name="fee_concession" class="form-control" maxlength="50" value="<%= student.fee_concession || 'No' %>">
+              </div>
+
+              <div class="col-md-4">
+                <label class="form-label fw-semibold small">UMIS No (Page 2)</label>
+                <input type="text" name="umis_no" class="form-control" maxlength="50" value="<%= student.umis_no || '' %>">
               </div>
             </div>
 

@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="csrf-token" content="<%= csrfToken %>">
   <title><%= typeof title !== 'undefined' ? title : 'Smart TC Generator' %> | Educational Institution</title>
 
   <!-- Bootstrap 5 CSS -->
@@ -14,14 +15,22 @@
 </head>
 <body>
 
+  <!-- Mobile Sidebar Backdrop -->
+  <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+
   <!-- Sidebar -->
   <aside id="sidebar">
-    <div class="sidebar-brand">
-      <img src="<%= logoUrl %>" alt="Logo">
-      <div class="sidebar-brand-text">
-        Smart TC Generator
-        <small>College Management System</small>
+    <div class="sidebar-brand justify-content-between">
+      <div class="d-flex align-items-center gap-2">
+        <img src="<%= logoUrl %>" alt="Logo">
+        <div class="sidebar-brand-text">
+          Smart TC Generator
+          <small>College Management System</small>
+        </div>
       </div>
+      <button type="button" id="sidebarClose" class="btn btn-sm text-white d-lg-none border-0" aria-label="Close navigation">
+        <i class="fas fa-times fs-5"></i>
+      </button>
     </div>
 
     <ul class="sidebar-nav">
@@ -69,10 +78,13 @@
         </a>
       </li>
       <li class="nav-item mt-4">
-        <a href="/logout" class="nav-link text-danger">
-          <i class="fas fa-sign-out-alt"></i>
-          <span>Logout System</span>
-        </a>
+        <form action="/logout" method="POST" class="m-0">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <button type="submit" class="nav-link text-danger border-0 bg-transparent w-100 text-start">
+            <i class="fas fa-sign-out-alt"></i>
+            <span>Logout System</span>
+          </button>
+        </form>
       </li>
     </ul>
   </aside>

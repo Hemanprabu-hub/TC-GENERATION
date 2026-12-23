@@ -552,6 +552,15 @@ footer {
   background: #ffffff;
 }
 
+/* Mobile Sidebar Backdrop */
+.sidebar-backdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.45);
+  z-index: 999;
+}
+
 /* Responsive sidebar */
 @media (max-width: 992px) {
   #sidebar {
@@ -559,6 +568,9 @@ footer {
   }
   #sidebar.active {
     transform: translateX(0);
+  }
+  .sidebar-backdrop.active {
+    display: block;
   }
   #main-content {
     margin-left: 0;
@@ -568,7 +580,7 @@ footer {
 /* Print Styles: Print only the TC Card */
 @media print {
   /* Hide non-printable UI elements */
-  #sidebar, .top-navbar, footer, .btn, .d-flex.justify-content-end, .alert, form {
+  #sidebar, .sidebar-backdrop, .top-navbar, footer, .btn, .d-flex.justify-content-end, .tc-toolbar, .alert, form {
     display: none !important;
   }
   

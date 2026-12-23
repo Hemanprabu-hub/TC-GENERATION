@@ -36,3 +36,8 @@ Thumbs.db
 # IDE
 .vscode/
 .idea/
+
+# Node.js & Vercel
+node_modules/
+.vercel
+

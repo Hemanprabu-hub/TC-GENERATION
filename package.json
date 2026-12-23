@@ -7,19 +7,24 @@
   "scripts": {
     "dev": "node server.js",
     "start": "node server.js",
-    "build": "node --check server.js && node --check lib/store.js && node --check lib/dateUtils.js && node --check lib/excelHandler.js && node --check lib/qrGenerator.js && node --check lib/pdfGenerator.js && node --check lib/gdriveHandler.js",
-    "lint": "node --check server.js && node --check lib/store.js && node --check lib/dateUtils.js && node --check lib/excelHandler.js && node --check lib/qrGenerator.js && node --check lib/pdfGenerator.js && node --check lib/gdriveHandler.js"
+    "test": "node --test tests/healthcheck.test.js",
+    "build": "node --check server.js && node --check api/index.js && node --check lib/db.js && node --check lib/security.js && node --check lib/store.js && node --check lib/dateUtils.js && node --check lib/excelHandler.js && node --check lib/qrGenerator.js && node --check lib/pdfGenerator.js && node --check lib/gdriveHandler.js",
+    "lint": "node --check server.js && node --check api/index.js && node --check lib/db.js && node --check lib/security.js && node --check lib/store.js && node --check lib/dateUtils.js && node --check lib/excelHandler.js && node --check lib/qrGenerator.js && node --check lib/pdfGenerator.js && node --check lib/gdriveHandler.js"
   },
   "dependencies": {
     "archiver": "^8.0.0",
     "bcryptjs": "^3.0.3",
+    "connect-pg-simple": "^10.0.0",
     "dotenv": "^18.0.10",
     "ejs": "^7.0.2",
+    "exceljs": "^4.4.0",
     "express": "^5.3.0",
+    "express-rate-limit": "^8.7.6",
     "express-session": "^1.19.0",
+    "helmet": "^9.0.0",
     "multer": "^2.5.0",
     "pdfkit": "^0.21.0",
-    "qrcode": "^1.5.4",
-    "xlsx": "^0.18.5"
+    "pg": "^8.23.1",
+    "qrcode": "^1.5.4"
   }
 }

@@ -197,8 +197,8 @@
 <script>
   document.addEventListener("DOMContentLoaded", function() {
     const ctx = document.getElementById('deptChart').getContext('2d');
-    const labels = <%- JSON.stringify(dept_labels) %>;
-    const data = <%- JSON.stringify(dept_counts) %>;
+    const labels = <%- JSON.stringify(dept_labels).replace(/</g, '\\u003c') %>;
+    const data = <%- JSON.stringify(dept_counts).replace(/</g, '\\u003c') %>;
 
     new Chart(ctx, {
       type: 'bar',

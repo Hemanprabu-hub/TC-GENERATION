@@ -41,10 +41,11 @@
 <div class="d-flex justify-content-between align-items-center mb-3">
   <div>
     <form action="/bulk-generate-tc" method="POST" id="bulkForm" class="d-inline-flex gap-2">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
       <button type="submit" id="bulkGenerateBtn" class="btn btn-success fw-bold shadow-sm" disabled>
         <i class="fas fa-file-archive me-1"></i> Bulk Generate TCs (<span id="selectedCount">0</span>) &amp; Download ZIP
       </button>
-      <button type="submit" formaction="/students/bulk-delete" id="bulkDeleteBtn" class="btn btn-danger fw-bold shadow-sm" disabled onclick="return confirm('Are you sure you want to delete all selected student records? This action cannot be undone.');">
+      <button type="submit" formaction="/students/bulk-delete" id="bulkDeleteBtn" class="btn btn-danger fw-bold shadow-sm" disabled data-confirm="Are you sure you want to delete all selected student records? This action cannot be undone.">
         <i class="fas fa-trash-alt me-1"></i> Bulk Delete (<span id="selectedDeleteCount">0</span>)
       </button>
     </form>
@@ -105,7 +106,8 @@
                     <button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#editModal<%= s.id %>" title="Edit Student">
                       <i class="fas fa-edit"></i>
                     </button>
-                    <form action="/students/delete/<%= s.id %>" method="POST" class="d-inline" onsubmit="return confirm('Are you sure you want to delete student <%= s.name %>?');">
+                    <form action="/students/delete/<%= s.id %>" method="POST" class="d-inline" data-confirm="Are you sure you want to delete student <%= s.name %>?">
+                      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
                       <button type="submit" class="btn btn-outline-danger" title="Delete Student">
                         <i class="fas fa-trash"></i>
                       </button>
@@ -119,6 +121,7 @@
                 <div class="modal-dialog modal-lg">
                   <div class="modal-content">
                     <form action="/students/edit/<%= s.id %>" method="POST">
+                      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
                       <div class="modal-header">
                         <h5 class="modal-title fw-bold"><i class="fas fa-edit text-primary me-2"></i> Edit Student: <%= s.name %></h5>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -127,11 +130,11 @@
                         <div class="row g-3">
                           <div class="col-md-6">
                             <label class="form-label fw-semibold small">Student Name</label>
-                            <input type="text" name="name" class="form-control" value="<%= s.name %>" required>
+                            <input type="text" name="name" class="form-control" maxlength="150" value="<%= s.name %>" required>
                           </div>
                           <div class="col-md-6">
                             <label class="form-label fw-semibold small">Father / Mother / Guardian Name</label>
-                            <input type="text" name="father_mother_name" class="form-control" value="<%= s.father_mother_name || '' %>">
+                            <input type="text" name="father_mother_name" class="form-control" maxlength="150" value="<%= s.father_mother_name || '' %>">
                           </div>
                           <div class="col-md-4">
                             <label class="form-label fw-semibold small">Gender</label>
@@ -143,35 +146,67 @@
                           </div>
                           <div class="col-md-4">
                             <label class="form-label fw-semibold small">Date of Birth (DD/MM/YYYY)</label>
-                            <input type="text" name="dob" class="form-control" value="<%= s.dob %>" required>
+                            <input type="text" name="dob" class="form-control" maxlength="20" value="<%= s.dob %>" required>
                           </div>
                           <div class="col-md-4">
                             <label class="form-label fw-semibold small">Nationality</label>
-                            <input type="text" name="nationality" class="form-control" value="<%= s.nationality || 'Indian' %>">
+                            <input type="text" name="nationality" class="form-control" maxlength="50" value="<%= s.nationality || 'Indian' %>">
                           </div>
                           <div class="col-md-6">
                             <label class="form-label fw-semibold small">Religion &amp; Community</label>
-                            <input type="text" name="religion_community" class="form-control" value="<%= s.religion_community || '' %>">
+                            <input type="text" name="religion_community" class="form-control" maxlength="100" value="<%= s.religion_community || '' %>">
                           </div>
                           <div class="col-md-6">
                             <label class="form-label fw-semibold small">Department</label>
-                            <input type="text" name="department" class="form-control" value="<%= s.department %>" required>
+                            <input type="text" name="department" class="form-control" maxlength="100" value="<%= s.department %>" required>
                           </div>
-                          <div class="col-md-6">
+                          <div class="col-md-4">
                             <label class="form-label fw-semibold small">Batch</label>
-                            <input type="text" name="batch" class="form-control" value="<%= s.batch %>" required>
+                            <input type="text" name="batch" class="form-control" maxlength="50" value="<%= s.batch %>" required>
+                          </div>
+                          <div class="col-md-4">
+                            <label class="form-label fw-semibold small">Date of Admission</label>
+                            <input type="text" name="admission_date" class="form-control" maxlength="20" value="<%= s.admission_date || '' %>" placeholder="DD/MM/YYYY">
+                          </div>
+                          <div class="col-md-4">
+                            <label class="form-label fw-semibold small">Admission Class</label>
+                            <input type="text" name="admission_class" class="form-control" maxlength="100" value="<%= s.admission_class || '' %>">
+                          </div>
+                          <div class="col-md-4">
+                            <label class="form-label fw-semibold small">Medium of Instruction</label>
+                            <input type="text" name="medium_of_instruction" class="form-control" maxlength="50" value="<%= s.medium_of_instruction || 'English' %>">
+                          </div>
+                          <div class="col-md-8">
+                            <label class="form-label fw-semibold small">Qualified for Promotion</label>
+                            <input type="text" name="qualified_for_promotion" class="form-control" maxlength="100" value="<%= s.qualified_for_promotion || 'Yes, Qualified for Promotion' %>">
+                          </div>
+                          <div class="col-md-4">
+                            <label class="form-label fw-semibold small">Fees Paid Status</label>
+                            <input type="text" name="fees_paid" class="form-control" maxlength="100" value="<%= s.fees_paid || 'Yes, All Dues Cleared' %>">
+                          </div>
+                          <div class="col-md-4">
+                            <label class="form-label fw-semibold small">Fee Concession</label>
+                            <input type="text" name="fee_concession" class="form-control" maxlength="50" value="<%= s.fee_concession || 'No' %>">
+                          </div>
+                          <div class="col-md-4">
+                            <label class="form-label fw-semibold small">TC Application Date</label>
+                            <input type="text" name="tc_application_date" class="form-control" maxlength="20" value="<%= s.tc_application_date || '' %>" placeholder="DD/MM/YYYY">
                           </div>
                           <div class="col-md-6">
                             <label class="form-label fw-semibold small">Conduct &amp; Character</label>
-                            <input type="text" name="conduct" class="form-control" value="<%= s.conduct || 'Good' %>">
+                            <input type="text" name="conduct" class="form-control" maxlength="100" value="<%= s.conduct || 'Good' %>">
                           </div>
                           <div class="col-md-6">
                             <label class="form-label fw-semibold small">UMIS No</label>
-                            <input type="text" name="umis_no" class="form-control" value="<%= s.umis_no || '' %>">
+                            <input type="text" name="umis_no" class="form-control" maxlength="50" value="<%= s.umis_no || '' %>">
+                          </div>
+                          <div class="col-12">
+                            <label class="form-label fw-semibold small">Reason for Leaving</label>
+                            <input type="text" name="reason_for_leaving" class="form-control" maxlength="200" value="<%= s.reason_for_leaving || 'Course Completed' %>">
                           </div>
                           <div class="col-12">
                             <label class="form-label fw-semibold small">Identification Marks</label>
-                            <textarea name="identification_marks" class="form-control" rows="2"><%= s.identification_marks || '' %></textarea>
+                            <textarea name="identification_marks" class="form-control" rows="2" maxlength="1000"><%= s.identification_marks || '' %></textarea>
                           </div>
                         </div>
                       </div>
@@ -203,6 +238,7 @@
   <div class="modal-dialog modal-lg">
     <div class="modal-content">
       <form action="/students/add" method="POST">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
         <div class="modal-header">
           <h5 class="modal-title fw-bold"><i class="fas fa-user-plus text-primary me-2"></i> Add Single Student Record</h5>
           <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -211,19 +247,19 @@
           <div class="row g-3">
             <div class="col-md-6">
               <label class="form-label fw-semibold small">Register Number *</label>
-              <input type="text" name="register_no" class="form-control" placeholder="e.g. 312421104001" required>
+              <input type="text" name="register_no" class="form-control" maxlength="50" placeholder="e.g. 312421104001" required>
             </div>
             <div class="col-md-6">
               <label class="form-label fw-semibold small">Admission Number *</label>
-              <input type="text" name="admission_no" class="form-control" placeholder="e.g. ADM-2021-001" required>
+              <input type="text" name="admission_no" class="form-control" maxlength="50" placeholder="e.g. ADM-2021-001" required>
             </div>
             <div class="col-md-6">
               <label class="form-label fw-semibold small">Student Name *</label>
-              <input type="text" name="name" class="form-control" placeholder="e.g. ARUN KUMAR R" required>
+              <input type="text" name="name" class="form-control" maxlength="150" placeholder="e.g. ARUN KUMAR R" required>
             </div>
             <div class="col-md-6">
               <label class="form-label fw-semibold small">Father / Mother / Guardian</label>
-              <input type="text" name="father_mother_name" class="form-control" placeholder="e.g. RAMESH KUMAR S">
+              <input type="text" name="father_mother_name" class="form-control" maxlength="150" placeholder="e.g. RAMESH KUMAR S">
             </div>
             <div class="col-md-4">
               <label class="form-label fw-semibold small">Gender</label>
@@ -235,23 +271,23 @@
             </div>
             <div class="col-md-4">
               <label class="form-label fw-semibold small">Date of Birth *</label>
-              <input type="text" name="dob" class="form-control" placeholder="15/08/2003" required>
+              <input type="text" name="dob" class="form-control" maxlength="20" placeholder="15/08/2003" required>
             </div>
             <div class="col-md-4">
               <label class="form-label fw-semibold small">Nationality</label>
-              <input type="text" name="nationality" class="form-control" value="Indian">
+              <input type="text" name="nationality" class="form-control" maxlength="50" value="Indian">
             </div>
             <div class="col-md-6">
               <label class="form-label fw-semibold small">Department *</label>
-              <input type="text" name="department" class="form-control" placeholder="Computer Science & Engineering" required>
+              <input type="text" name="department" class="form-control" maxlength="100" placeholder="Computer Science & Engineering" required>
             </div>
             <div class="col-md-6">
               <label class="form-label fw-semibold small">Batch *</label>
-              <input type="text" name="batch" class="form-control" placeholder="2021-2025" required>
+              <input type="text" name="batch" class="form-control" maxlength="50" placeholder="2021-2025" required>
             </div>
             <div class="col-md-6">
               <label class="form-label fw-semibold small">UMIS No</label>
-              <input type="text" name="umis_no" class="form-control" placeholder="e.g. UMIS-2021-001">
+              <input type="text" name="umis_no" class="form-control" maxlength="50" placeholder="e.g. UMIS-2021-001">
             </div>
           </div>
         </div>

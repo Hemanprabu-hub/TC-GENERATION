@@ -7,56 +7,80 @@
         <h5><i class="fas fa-university text-primary me-2"></i> College Profile &amp; Certificate Settings</h5>
       </div>
       <div class="card-body-custom">
-        <form action="/settings" method="POST" enctype="multipart/form-data">
+        <form action="/settings?_csrf=<%= encodeURIComponent(csrfToken) %>" method="POST" enctype="multipart/form-data">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
           <!-- College Information -->
           <h6 class="fw-bold text-navy border-bottom pb-2 mb-3"><i class="fas fa-building me-2"></i> Institution Details</h6>
 
           <div class="row g-3 mb-4">
             <div class="col-md-8">
               <label class="form-label fw-semibold small">College / Institution Name *</label>
-              <input type="text" name="college_name" class="form-control" value="<%= settings.college_name %>" required>
+              <input type="text" name="college_name" class="form-control" maxlength="200" value="<%= settings.college_name %>" required>
             </div>
             <div class="col-md-4">
               <label class="form-label fw-semibold small">College Code</label>
-              <input type="text" name="college_code" class="form-control" value="<%= settings.college_code || '' %>">
+              <input type="text" name="college_code" class="form-control" maxlength="50" value="<%= settings.college_code || '' %>">
             </div>
             <div class="col-12">
               <label class="form-label fw-semibold small">Affiliation &amp; Accreditation Line</label>
-              <input type="text" name="affiliation" class="form-control" value="<%= settings.affiliation || '' %>">
+              <input type="text" name="affiliation" class="form-control" maxlength="200" value="<%= settings.affiliation || '' %>">
             </div>
             <div class="col-12">
               <label class="form-label fw-semibold small">Full Address</label>
-              <textarea name="address" class="form-control" rows="2"><%= settings.address || '' %></textarea>
+              <textarea name="address" class="form-control" rows="2" maxlength="1000"><%= settings.address || '' %></textarea>
             </div>
             <div class="col-md-6">
               <label class="form-label fw-semibold small">Phone Numbers</label>
-              <input type="text" name="phone" class="form-control" value="<%= settings.phone || '' %>">
+              <input type="text" name="phone" class="form-control" maxlength="50" value="<%= settings.phone || '' %>">
             </div>
             <div class="col-md-6">
               <label class="form-label fw-semibold small">Email Address</label>
-              <input type="text" name="email" class="form-control" value="<%= settings.email || '' %>">
+              <input type="text" name="email" class="form-control" maxlength="100" value="<%= settings.email || '' %>">
             </div>
             <div class="col-md-6">
               <label class="form-label fw-semibold small">Website URL</label>
-              <input type="text" name="website" class="form-control" value="<%= settings.website || '' %>">
+              <input type="text" name="website" class="form-control" maxlength="100" value="<%= settings.website || '' %>">
             </div>
             <div class="col-md-6">
               <label class="form-label fw-semibold small">Principal Signature Name &amp; Designation</label>
-              <input type="text" name="principal_name" class="form-control" value="<%= settings.principal_name || '' %>">
+              <input type="text" name="principal_name" class="form-control" maxlength="100" value="<%= settings.principal_name || '' %>">
             </div>
           </div>
 
           <!-- TC Formatting Settings -->
-          <h6 class="fw-bold text-navy border-bottom pb-2 mb-3"><i class="fas fa-sliders-h me-2"></i> TC Number Formatting</h6>
+          <h6 class="fw-bold text-navy border-bottom pb-2 mb-3"><i class="fas fa-sliders-h me-2"></i> TC Number Formatting &amp; Certificate Assets</h6>
           <div class="row g-3 mb-4">
             <div class="col-md-6">
               <label class="form-label fw-semibold small">TC Prefix Format</label>
-              <input type="text" name="tc_prefix" class="form-control" value="<%= settings.tc_prefix || 'TC/2026/' %>">
+              <input type="text" name="tc_prefix" class="form-control" maxlength="20" value="<%= settings.tc_prefix || 'TC/2026/' %>">
               <small class="text-muted" style="font-size: 0.75rem;">e.g. <code>TC/2026/</code> generates <code>TC/2026/0001</code></small>
             </div>
             <div class="col-md-6">
               <label class="form-label fw-semibold small">College Logo Upload</label>
-              <input type="file" name="logo_file" class="form-control" accept="image/*">
+              <input type="file" name="logo_file" class="form-control" accept=".png,.jpg,.jpeg,.webp">
+              <small class="text-muted d-block" style="font-size: 0.75rem;">Allowed: PNG, JPG, WEBP (current: <code><%= settings.logo_filename || 'AIT_logo.png' %></code>)</small>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">College Seal Upload (Optional)</label>
+              <input type="file" name="seal_file" class="form-control" accept=".png,.jpg,.jpeg,.webp">
+              <small class="text-muted d-block" style="font-size: 0.75rem;">Allowed: PNG, JPG, WEBP</small>
+              <% if (settings.seal_filename) { %>
+                <div class="mt-2 d-flex align-items-center gap-2">
+                  <img src="/static/uploads/<%= encodeURIComponent(settings.seal_filename) %>" alt="Current Seal" style="height: 36px; width: 36px; object-fit: contain;" class="border rounded bg-white p-1">
+                  <span class="badge bg-success-subtle text-success border">Seal uploaded</span>
+                </div>
+              <% } %>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">Principal Signature Upload (Optional)</label>
+              <input type="file" name="signature_file" class="form-control" accept=".png,.jpg,.jpeg,.webp">
+              <small class="text-muted d-block" style="font-size: 0.75rem;">Allowed: PNG, JPG, WEBP</small>
+              <% if (settings.signature_filename) { %>
+                <div class="mt-2 d-flex align-items-center gap-2">
+                  <img src="/static/uploads/<%= encodeURIComponent(settings.signature_filename) %>" alt="Current Signature" style="height: 36px; max-width: 120px; object-fit: contain;" class="border rounded bg-white p-1">
+                  <span class="badge bg-success-subtle text-success border">Signature uploaded</span>
+                </div>
+              <% } %>
             </div>
           </div>
 
@@ -67,13 +91,22 @@
           <div class="row g-3 mb-4">
             <div class="col-md-6">
               <label class="form-label fw-semibold small">Target Google Drive Folder ID</label>
-              <input type="text" name="gdrive_folder_id" class="form-control" value="<%= settings.gdrive_folder_id || '' %>" placeholder="e.g. 1a2b3c4d5e6f7g8h9i">
+              <input type="text" name="gdrive_folder_id" class="form-control" maxlength="150" value="<%= settings.gdrive_folder_id || '' %>" placeholder="e.g. 1a2b3c4d5e6f7g8h9i">
               <small class="text-muted" style="font-size: 0.75rem;">From URL: <code>drive.google.com/drive/folders/<b>YOUR_FOLDER_ID</b></code></small>
             </div>
             <div class="col-md-6">
               <label class="form-label fw-semibold small">Google Drive OAuth / API Access Token</label>
-              <input type="password" name="gdrive_access_token" class="form-control" value="<%= settings.gdrive_access_token || '' %>" placeholder="Paste OAuth Access Token or Bearer Token">
-              <small class="text-muted" style="font-size: 0.75rem;">Required for direct REST API uploads to Google Drive</small>
+              <input type="password" name="gdrive_access_token" class="form-control" value="" autocomplete="new-password" placeholder="<%= hasGdriveToken ? 'Token configured — leave blank to keep current' : 'Paste OAuth Access Token or Bearer Token' %>">
+              <small class="text-muted d-block" style="font-size: 0.75rem;">Encrypted at rest using AES-256-GCM (<code>TOKEN_ENCRYPTION_KEY</code>).</small>
+              <% if (!tokenEncryptionConfigured) { %>
+                <small class="text-warning-emphasis d-block mt-1" style="font-size: 0.75rem;"><i class="fas fa-shield-alt me-1"></i> Set <code>TOKEN_ENCRYPTION_KEY</code> in environment variables for persistent encrypted token storage in production.</small>
+              <% } %>
+              <% if (hasGdriveToken) { %>
+                <div class="form-check mt-1">
+                  <input class="form-check-input" type="checkbox" name="clear_gdrive_token" id="clearGdriveToken">
+                  <label class="form-check-label small text-danger" for="clearGdriveToken">Clear saved access token</label>
+                </div>
+              <% } %>
             </div>
             <div class="col-12">
               <div class="form-check form-switch mt-2">
@@ -100,8 +133,9 @@
       <div class="card-body-custom">
         <p class="text-muted small mb-3">Export student records, certificate history, and all generated TC PDFs directly to your configured Google Drive folder.</p>
         <form action="/gdrive/sync" method="POST" class="d-flex align-items-center justify-content-between">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
           <% if (settings.gdrive_folder_id) { %>
-            <a href="https://drive.google.com/drive/folders/<%= settings.gdrive_folder_id %>" target="_blank" class="btn btn-outline-secondary btn-sm">
+            <a href="https://drive.google.com/drive/folders/<%= encodeURIComponent(settings.gdrive_folder_id) %>" target="_blank" rel="noopener noreferrer" class="btn btn-outline-secondary btn-sm">
               <i class="fas fa-external-link-alt me-1"></i> Open Google Drive Folder
             </a>
           <% } else { %>
