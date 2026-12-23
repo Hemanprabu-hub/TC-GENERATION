@@ -382,14 +382,16 @@ function csrfVerifyOrigin(req, res, next) {
       referer: sanitize(req.headers.referer ? (() => { try { return new URL(req.headers.referer).origin; } catch { return 'invalid'; } })() : ''),
       host: sanitize(req.headers.host),
       forwardedHost: sanitize(req.headers['x-forwarded-host']),
+      forwardedProto: sanitize(req.headers['x-forwarded-proto']),
+      vercelUrl: sanitize(process.env.VERCEL_URL),
       path: sanitize(req.path),
     });
     if (req.path.startsWith('/api/')) {
       return res.status(403).json({ valid: false, error: 'Cross-origin request blocked.' });
     }
-    return res.status(403).send(`<!DOCTYPE html>
+    return res.status(403).set('Cache-Control', 'no-store').send(`<!DOCTYPE html>
 <html lang="en">
-<head><meta charset="utf-8"><title>403 Forbidden | Smart TC Generator</title>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>403 Forbidden | Smart TC Generator</title>
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet"></head>
 <body class="bg-light d-flex align-items-center justify-content-center min-vh-100">
   <div class="text-center p-5 bg-white rounded-4 shadow-sm" style="max-width: 460px;">
